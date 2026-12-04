@@ -83,7 +83,7 @@ class InfoRepository(FakeCharacterJobRepository):
 
 
 class ConflictRepository(FakeCharacterJobRepository):
-    """Java가 작업 생성을 409로 거절(이미 캐릭터 있음·생성 중)"""
+    """Java가 작업 생성을 409로 거절(이미 캐릭터 있음/생성 중)"""
 
     async def create_job(self, pet_sn: int) -> CharacterJob:
         raise BackendError(409, b'{"code":"CONFLICT"}', "application/json", [])
@@ -131,7 +131,7 @@ def post(client: TestClient, content: bytes = PHOTO, name: str = "p.png", **kwar
     return client.post(URL, files={"photo": (name, content)}, data=data, headers=headers)
 
 
-# FN-MYP-010-09 : 202·작업 번호, 백그라운드 생성·보고
+# FN-MYP-010-09 : 작업 번호 반환, 백그라운드 생성/보고
 
 
 def test_요청하면_202와_작업_번호를_주고_응답_뒤_성공과_PNG를_보고한다(
@@ -197,7 +197,7 @@ def test_생성기가_없으면_502이고_작업을_만들지_않는다(
     assert repo.jobs == {}
 
 
-# FN-MYP-010-17·18 : 규격 밖·생성기 오류는 실패 보고
+# FN-MYP-010-17, FN-MYP-010-18 : 규격 밖/생성기 오류는 실패 보고
 
 
 @pytest.mark.parametrize(
@@ -231,7 +231,7 @@ def test_규격_검증은_캔버스_크기가_512x512인_PNG만_통과시킨다(
     assert not matches_spec(b"\x89PNG\r\n\x1a\n")
 
 
-# FN-MYP-010-08 : 업로드 검증은 Java·생성기 미호출
+# FN-MYP-010-08 : 업로드 검증은 Java/생성기 미호출
 
 
 @pytest.mark.parametrize(
@@ -279,7 +279,7 @@ def test_petSn이_없으면_400_INVALID_REQUEST(
     assert generator.calls == []
 
 
-# 인증·X-Requested-With
+# 인증/X-Requested-With
 
 
 def test_쿠키가_없으면_401(client: TestClient, repo: FakeCharacterJobRepository) -> None:

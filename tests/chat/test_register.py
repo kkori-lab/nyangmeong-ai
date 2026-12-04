@@ -9,7 +9,7 @@ from app.chat.service import CANCELED_MESSAGE
 from tests.chat.conftest import AJAX, as_member
 from tests.chat.test_messages import Answers, MessageJava, events, names
 
-# 화면설계서 SCR-AIM-012 예시의 기준일 : 2026-09-29(화)
+# 예시 기준일 : 2026-09-29(화)
 TODAY = date(2026, 9, 29)
 HOSPITAL_TEXT = "다음 주 화요일 오후 3시에 메이 동물병원 예방접종 잡아줘"
 CARE_TEXT = "뭉치 2주마다 발톱 깎기 넣어줘, 지난주 토요일에 했어"
@@ -90,7 +90,7 @@ def register_result(client, room_sn: int, result: str, card: dict):
     )
 
 
-# 미리보기 카드(FN-AIM-012-02·06·07)
+# FN-AIM-012-02, FN-AIM-012-06, FN-AIM-012-07 : 미리보기 카드
 
 
 def test_필수_칸이_찬_요청은_AI_없이_일정_카드를_주고_저장하지_않는다(client, java, extractor):
@@ -116,7 +116,7 @@ def test_필수_칸이_찬_요청은_AI_없이_일정_카드를_주고_저장하
 
 
 def test_주기_요청은_케어_항목_카드와_다음_예정일(client, java, extractor):
-    # FN-AIM-012-07·14 : 주기가 있으면 일정이 아니라 케어 항목
+    # FN-AIM-012-07, FN-AIM-012-14 : 주기가 있으면 일정이 아니라 케어 항목
     as_member(client, 1)
     room = java.add_room(1, "제목")
     card = done(send(client, room, "초코 매주 목욕 넣어줘"))["card"]
@@ -156,7 +156,7 @@ def test_다른_반려동물의_같은_이름은_안내하지_않는다(client, 
     assert card["notice"] is None
 
 
-# 되물음(FN-AIM-012-05)
+# FN-AIM-012-05 : 되물음
 
 
 def test_내일_3시_병원_일정은_병원명과_검진유형을_되묻고_저장한다(client, java, extractor):
@@ -201,7 +201,7 @@ def test_항목명을_되물으면_답_전체를_항목명으로(client, java, e
     assert card["careArtclNm"] == "산책"
 
 
-# 반려동물 결정(FN-AIM-012-04)
+# FN-AIM-012-04 : 반려동물 결정
 
 
 def test_문장_속_이름이_펫_태그보다_먼저다(client, java, extractor):
@@ -260,7 +260,7 @@ def test_반려동물이_1마리면_자동_선택(client, java, extractor):
     assert (card["petSn"], card["petNm"]) == (7, "보리")
 
 
-# 카드 수정(FN-AIM-012-10)
+# FN-AIM-012-10 : 카드 수정
 
 
 def test_초안과_4시로_바꿔줘는_시간만_바꾼_새_카드(client, java, extractor):
@@ -289,7 +289,7 @@ def test_초안이_있어도_뽑힌_칸이_없으면_일반_판정(client, java,
     assert done(evs)["card"] is None
 
 
-# AI 보조 해석(FN-AIM-012-03)
+# FN-AIM-012-03 : AI 보조 해석
 
 
 def test_AI에는_요청_문장과_오늘_날짜만_보낸다(client, java, extractor):
@@ -345,7 +345,7 @@ def test_AI_보조_해석이_실패해도_오류가_아니라_되묻는다(clien
     assert done(evs)["card"]["cardType"] == "ASK"
 
 
-# 결과 이력 저장(FN-AIM-012-11·16)
+# FN-AIM-012-11, FN-AIM-012-16 : 결과 이력 저장
 
 
 def test_등록됨은_일정_요약을_AI_메시지로_저장(client, java, extractor):
@@ -447,7 +447,7 @@ def test_남의_대화에_결과를_저장하면_404(client, java, extractor):
     assert java.ai_messages(others) == []
 
 
-# Java 등록 맥락 내부 API(GET /internal/ai/register-context, 백엔드 #54)
+# Java 등록 맥락 내부 API(GET /internal/ai/register-context)
 
 
 def test_반려동물_목록은_Java에_쿠키와_X_Requested_With로_요청한다(client, java, extractor):
@@ -476,7 +476,6 @@ def test_Java가_준_반려동물로_카드의_반려동물을_정한다(client,
 def test_Java_등록_맥락이_실패하면_SSE_error(client, java, extractor, status):
     # 스트림 시작 뒤라 Java 본문 전달 불가(0은 연결 실패)
     # 초안 이어 쓰기는 판정 전에 반려동물 목록을 읽음 : intent 없이 error
-    # (옛 판정 judge의 첫 요청 REGISTER는 intent 뒤였음, 2026-11-11 기존 흐름 삭제)
     java.context_status = status
     as_member(client, 1)
     room = java.add_room(1, "제목")

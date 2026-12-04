@@ -4,13 +4,13 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 
 from app.core.response import AppError
 
-# 업로드 제약(REQ-NFR-003) : 영수증(FN-AIM-008-05)·캐릭터 사진(FN-MYP-010-08)
+# FN-AIM-008-05, FN-MYP-010-08 : 영수증/캐릭터 사진 업로드 제약
 MAX_IMAGE_BYTES = 10 * 1024 * 1024
 EXTENSION_TYPES = {"jpg": "jpeg", "jpeg": "jpeg", "png": "png", "webp": "webp"}
 
 
 def detect_image_type(data: bytes) -> str | None:
-    """파일 시그니처 기준 jpg·png·webp 판별 (해당 없으면 None)"""
+    """파일 시그니처 기준 jpg/png/webp 판별 (맞는 형식이 없으면 None)"""
     if data.startswith(b"\xff\xd8\xff"):
         return "jpeg"
     if data.startswith(b"\x89PNG\r\n\x1a\n"):

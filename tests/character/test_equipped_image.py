@@ -43,7 +43,7 @@ def save(client: TestClient, item_sns: list[int], url: str = URL):
     return client.post(url, json={"itemSns": item_sns}, headers=HEADERS)
 
 
-# FN-MYP-010-16·13 : 대표 이미지 저장
+# FN-MYP-010-16, FN-MYP-010-13 : 대표 이미지 저장
 def test_equipped_image_구운_아이템을_입힌_PNG를_저장(client: TestClient, repo) -> None:
     repo.jobs[1].item_sheets[SWEATER] = sheet(body=True)
     repo.jobs[1].item_sheets[TIE] = sheet(face=True)
@@ -64,7 +64,7 @@ def test_equipped_image_빈_목록이면_맨몸을_저장(client: TestClient, re
     assert repo.jobs[1].equipped_image == post(client, []).content
 
 
-# 오류 : 모두 저장하지 않음
+# 오류 : 모두 저장 안 함
 def test_equipped_image_안_구운_아이템은_409_뒤_구워_두고_저장_안_함(
     client, repo, generator
 ) -> None:

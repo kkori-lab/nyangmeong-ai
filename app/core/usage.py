@@ -1,8 +1,7 @@
 """[외부 API 사용량 통지]
-- Java POST /internal/ai/external-api-calls (FN-ADM-112-01·02, FN-ADM-082-03)
-- 정본 백엔드 docs/api/global.md ExternalApiCallRequest
-- 통지 실패는 사용자 응답과 무관 : 기다리지 않고 경고 로그만
-- 요청마다 그 요청의 쿠키로 만든 통지기를 주입 : 요청을 넘는 작업에서 회원이 섞이지 않게
+- Java POST /internal/ai/external-api-calls
+- 통지 실패는 사용자 응답과 무관, 기다리지 않고 경고 로그만 남김
+- 요청마다 그 요청의 쿠키로 만든 통지기를 주입 (요청을 넘는 작업에서 회원이 섞이지 않게)
 """
 
 import asyncio
@@ -75,7 +74,7 @@ class UsageReporter(Protocol):
 
 
 class NoUsageReporter:
-    """통지 안 함 : 평가 스크립트·직접 만든 클라이언트의 기본값"""
+    """통지 안 함 : 평가 스크립트/직접 만든 클라이언트의 기본값"""
 
     def record(self, call: ExternalCall) -> None:
         return None
@@ -94,7 +93,7 @@ class JavaUsageReporter:
         self._cookie = cookie
 
     def record(self, call: ExternalCall) -> None:
-        # 쿠키 없는 호출(Java -> Python 등)은 Java가 회원을 못 정해 보내지 않음
+        # 쿠키 없는 호출(Java가 Python을 부르는 경우 등)은 회원을 못 정해 안 보냄
         if not self._cookie or not self._base_url:
             return
         try:
@@ -143,8 +142,8 @@ def elapsed_ms(started: float) -> int:
 
 
 def token_counts(usage: Any) -> tuple[int | None, int | None]:
-    # 2026-11-24 사람 결정 : 입력 = input + 캐시 읽기 + 캐시 쓰기, 출력 = output
-    # OpenAI 채팅은 prompt_tokens(캐시 포함)·completion_tokens, 이미지는 input·output_tokens
+    # 입력 = input + 캐시 읽기 + 캐시 쓰기, 출력 = output
+    # OpenAI 채팅은 prompt_tokens(캐시 포함)/completion_tokens, 이미지는 input/output_tokens
     if usage is None:
         return None, None
     total = (
@@ -174,7 +173,7 @@ def failed(
     usage: Any = None,
     http_status: int | None = None,
 ) -> ExternalCall:
-    """응답은 왔지만 쓸 수 없는 호출(거절·모양 오류·오류 응답)"""
+    """응답은 왔지만 쓸 수 없는 호출(거절/모양 오류/오류 응답)"""
     input_tokens, output_tokens = token_counts(usage)
     return ExternalCall(
         api,
@@ -188,7 +187,7 @@ def failed(
 
 
 def errored(api: ExternalApi, started: float, error: BaseException) -> ExternalCall:
-    """예외로 끝난 호출 -> 시간초과·실패 구분"""
+    """예외로 끝난 호출을 시간초과/실패로 구분"""
     ms = elapsed_ms(started)
     timeouts = (anthropic.APITimeoutError, openai.APITimeoutError)
     if isinstance(error, (*timeouts, httpx2.TimeoutException, TimeoutError)):

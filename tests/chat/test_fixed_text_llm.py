@@ -1,8 +1,8 @@
-"""고정 안내 글을 LLM 글로 (2026-11-30 자율성 ② 추가-2)
-- A 떠 있는 카드에 확인·취소 말 : 실행·취소·삭제 확인 안내 글
-- B 대상 못 찾음·없는 반려동물 이름 안내(SEARCH)
+"""고정 안내 글을 LLM 글로
+- A 떠 있는 카드에 확인/취소 말 : 실행/취소/삭제 확인 안내 글
+- B 대상 못 찾음/없는 반려동물 이름 안내(SEARCH)
 - D 분석 카드 글 : 줄 항목("- …")을 고치면 고정 글
-- LLM 글이 따옴표 확인 말·숫자를 빠뜨리거나 비면 고정 글(C 반복 글은 test_card_llm_text)"""
+- LLM 글이 따옴표 확인 말/숫자를 빠뜨리거나 비면 고정 글(C 반복 글은 test_card_llm_text)"""
 
 import pytest
 
@@ -61,7 +61,7 @@ def test_취소_말의_글은_안내_지시로_LLM이_다시_써야_한다(clien
     done = done_of(send(client, room, "아니 취소", REPRESENT))
 
     assert done.get("execute") is not True
-    # 2026-12-01 남은 메모 2 ① : 말 취소 글 뒤에 버튼 취소와 같은 '취소됨 —' 결과 줄
+    # 말 취소 글 뒤에 버튼 취소와 같은 '취소됨 —' 결과 줄
     first, *dropped = done["message"]["cnvrsCn"].split("\n")
     assert first == reply
     assert dropped and all(line.startswith("취소됨 — ") for line in dropped)
@@ -72,7 +72,7 @@ def test_취소_말의_글은_안내_지시로_LLM이_다시_써야_한다(clien
     ("reply", "kept"),
     [
         ("이 기록을 지우시려면 '삭제해 줘'라고 말씀해 주세요.", True),
-        # 따옴표 확인 말이 빠짐 : 다시 쓰기 1회 뒤에도 빠지면 카드 요약 줄만(2026-11-30)
+        # 따옴표 확인 말이 빠짐 : 다시 쓰기 1회 뒤에도 빠지면 카드 요약 줄만 표시
         ("지우시려면 다시 말해 주세요.", False),
     ],
 )
@@ -124,8 +124,8 @@ def test_분석_카드_글이_줄_항목을_고치면_머리_줄과_줄_항목�
 
 
 def test_삭제가_아닌_확인_카드_글은_따옴표_확인_말_없이_묻는_지시여야_한다(client, java):
-    # 추가-3 : 확인은 run_card LLM이 판단하므로 따옴표 확인 말 없이 자유롭게
-    # 2026-12-01 남은 메모 2 ② : 단 '…할까요?' 물음은 틀 문장이라 쓰지 않음(test_card_llm_text)
+    # 확인은 run_card LLM이 판단하므로 따옴표 확인 말 없이 자유롭게
+    # 단 '…할까요?' 물음은 틀 문장이라 쓰지 않음(test_card_llm_text)
     reply = "초코 09-29(화) 08:30 체중 4.2kg이에요. 맞으면 말로 알려 주시고, 바꿀 건 말해 주세요."
     agent = use_agent(client, FakeToolAgent(HEALTH, WEIGHT_RAW, card_reply=reply))
     room = room_of(client, java, pet_sn=CHOCO)

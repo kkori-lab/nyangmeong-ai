@@ -1,4 +1,4 @@
-"""범위 밖 거절 꼴(SCR-AIM-004 ②, 2026-11-29) : 거절은 글이 아니라 decline 도구로"""
+"""범위 밖 거절 꼴 : 거절은 글이 아니라 decline 도구로"""
 
 from app.chat import clients, tools
 

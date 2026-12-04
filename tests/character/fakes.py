@@ -21,7 +21,7 @@ from app.core.backend import BackendError
 
 logger = logging.getLogger(__name__)
 
-# Java ITEM 굽기 지시 시드 원본 (docs/design/item-bake-hints.json)
+# Java ITEM 굽기 지시 시드 원본
 SEED = Path(__file__).resolve().parents[2] / "docs" / "design" / "item-bake-hints.json"
 _NOT_FOUND = b'{"code":"PIXEL_CHARACTER_NOT_FOUND"}'
 # Java bake-targets 한 페이지 크기
@@ -92,18 +92,18 @@ class SavedJob:
 
 class FakeCharacterJobRepository:
     """[캐릭터 작업 가짜 저장소]
-    - 메모리 기록만 : 판정은 Java 몫
-    - 캐릭터 번호는 작업 번호와 같음, petSn이 짝수면 고양이 : 고양이 경로 확인용
+    - 메모리 기록만, 판정은 Java 쪽
+    - 캐릭터 번호는 작업 번호와 같음, petSn이 짝수면 고양이, 고양이 경로 확인용
     """
 
     def __init__(self) -> None:
         self.jobs: dict[int, SavedJob] = {}
         self._next = 1
-        # 대표 이미지 저장 때 Java 4xx 흉내 (예: 409 EQUIPPED_ITEMS_CHANGED)
+        # 대표 이미지 저장 때 Java 4xx 흉내
         self.equip_error: BackendError | None = None
         # 가짜 Java bake-image : itemSn -> 아이템 그림
         self.item_images: dict[int, bytes] = {}
-        # 가짜 Java 재생성(FN-MYP-010-23) : 작업 번호 -> 등록 정보·원본 사진, 오류 흉내
+        # 가짜 Java 재생성 : 작업 번호 -> 등록 정보/원본 사진, 오류 흉내
         self.regen_jobs: dict[int, CharacterJob] = {}
         self.original_photos: dict[int, bytes] = {}
         self.regen_start_error: BackendError | None = None

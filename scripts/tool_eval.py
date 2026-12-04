@@ -1,26 +1,16 @@
-"""tool calling 1단계 평가(docs/design/tool-calling.md 7-1절). 실제 Anthropic 호출(비용이 든다)
+"""도구 고르기 평가, 실제 Anthropic 호출(비용 발생)
 
 돌리기: uv run python -m scripts.tool_eval [--sonnet] [--answer] [--only T01,T05]
         [--ptc [code|both]] [--agent] [--off chain]
-- 도구 흐름(service.judge_tools)을 잰다(옛 판정 service.judge는 2026-11-11 삭제)
-- 도구 목록 : 테스트와 같은 가짜 Java 목록(스냅샷 + 코드 값), Java는 부르지 않는다
-- 문항별 결과 : .cache/tool_eval/<시각>.jsonl (git 제외)
-- --ptc (2026-11-26) : 프로그래밍식 도구 호출 시험. 지금 방식과 PTC를 가짜 Java 읽기
-  (fakes.FakeEvalReader, 반려동물 10마리)로 나란히 잰다.
-  code는 읽기 도구를 코드에서만, both는 direct·코드 둘 다
-- --agent (2026-11-26) : 에이전트 ② 다단계 세트(docs/design/agent.md 7절, 읽기 꼴).
-  가짜 Java 읽기로 루프를 끝까지 돌려 고른 도구 차례·끝(글·카드)·상한 걸림을 잰다
-  ③ 쓰기 꼴 : 행의 results(멈춤마다 카드 결과 DONE·FAILED+errors·data)로 카드에서 멈춘 루프를
-  service.agent_carry -> judge_tools(carry)로 이어 간다(agent-continue와 같은 길). pending은
-  첫 멈춤 카드를 고른 LLM의 run_now·then_more로 보고(자율성 ②), 이어 갈 일이 없으면 끝은 "멈춤"
-- 실행 유형(2026-11-30 자율성 ②) : 행의 run·then_more와 쓰기 도구 인자 run_now·then_more를 맞춰
-  "바로 실행 판정 N/M"을 찍는다
-- --off (2026-11-27) : 의도를 고르는 정규식 지름길을 이 실행 동안만 끄고 잰다(앱 코드는 그대로).
-  chain은 이어 고르기 정규식(rules.chains_more·chains_after_move)을 늘 False로.
-  기본 세트·--agent 둘 다. hint(키워드 행 힌트)는 ②(2026-11-28)에서 앱에서 지움
-- 카드 유형(2026-11-28) : 행의 card(앞 턴 질문·카드 요약 글·돌려받은 카드)로 떠 있는 카드에
-  확인·취소·고치기 말을 잰다. 정답은 run_card·drop_card 또는 고칠 쓰기 도구
-pytest 수집 제외(tests/ 밖), 테스트·CI에서 미호출(AGENTS.md 5번)
+- 도구 흐름(service.judge_tools)을 재고, 도구 목록은 테스트와 같은 가짜 Java 목록(Java 미호출)
+- --ptc : 프로그래밍식 도구 호출 시험, 가짜 Java 읽기(fakes.FakeEvalReader)로 지금 방식과 나란히 잼
+  (code는 읽기 도구를 코드에서만, both는 direct/코드 둘 다)
+- --agent : 다단계 세트, 루프를 끝까지 돌려 고른 도구 차례/끝/상한 걸림을 잼
+  (쓰기 꼴은 행의 results로 카드에서 멈춘 루프를 service.agent_carry로 이어 감)
+- --off : 의도 고르기 정규식 지름길을 이 실행 동안만 끄고 잼
+  (chain은 rules.chains_more/chains_after_move를 늘 False로)
+- 행의 run/then_more는 "바로 실행 판정 N/M", card는 떠 있는 카드에 확인/취소/고치기 말을 잼
+- 문항별 결과 : .cache/tool_eval/<시각>.jsonl (git 제외), pytest 수집 제외(tests/ 밖)
 """
 
 import argparse
@@ -46,21 +36,21 @@ from tests.chat.fakes import FakeEvalPets, FakeEvalReader, fake_catalog
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "tests/chat/data/tool_eval.jsonl"
 AGENT_DATA = ROOT / "tests/chat/data/agent_eval.jsonl"
-# ③ 쓰기 꼴(가짜 실행 결과 results) : --agent가 읽기 꼴 뒤에 이어서 잰다
+# 쓰기 꼴(가짜 실행 결과 results) : --agent가 읽기 꼴 뒤에 이어서 잰다
 AGENT_WRITE_DATA = ROOT / "tests/chat/data/agent_write_eval.jsonl"
-# 다단계 세트 기준 날짜 : 가짜 일정(2026-11-28 병원)이 "내일"
+# 다단계 세트 기준 날짜 : 가짜 일정(병원)이 "내일"
 AGENT_TODAY = date(2026, 11, 27)
-# 다단계 정답률 기준(agent.md 7절) : 못 넘으면 --sonnet 비교 뒤 사람이 정함
+# 다단계 정답률 기준 : 못 넘으면 --sonnet 비교 뒤 사람이 정함
 AGENT_PASS = 0.8
 CARD_END = "카드:"
-# 이어 갈 일이 없음(취소만·고칠 수 없는 실패만)으로 끝난 루프
+# 이어 갈 일이 없음(취소만/고칠 수 없는 실패만)으로 끝난 루프
 STOP_END = "멈춤"
 OUT_DIR = ROOT / ".cache/tool_eval"
 SONNET = "claude-sonnet-5-5"
-# 도구 고르기 기준 문항(tool-calling.md 7-1절 4회차 판정) : T01~T44
+# 도구 고르기 기준 문항 : T01~T44
 CORE = 44
-# 새도구 : 2026-11-27 백엔드 새 도구 41개(T97~T137), ②(T138~T140), ③ #326 10개(T141~T150)
-# --off로 끌 수 있는 지름길(2026-11-27 정규식 지름길 줄이기 ①)
+# 새도구 : 백엔드 새 도구 41개(T97~T137), 추가 3개(T138~T140), 10개(T141~T150)
+# --off로 끌 수 있는 지름길
 OFF_NAMES = ("chain",)
 TYPES = (
     "사용법",
@@ -74,7 +64,7 @@ TYPES = (
     "조합",
     "새도구",
     "카드",
-    # 바로 실행·이어 가기 판정(2026-11-30 자율성 ②) : 행의 run·then_more와 LLM run_now·then_more
+    # 바로 실행/이어 가기 판정 : 행의 run/then_more와 LLM run_now/then_more
     "실행",
 )
 
@@ -103,15 +93,15 @@ class Result:
     error: str | None = None
     # 글 답변 뒤에 도구 호출이 붙은 응답 수
     text_then_tool: int = 0
-    # 지연 나누기(2026-11-20) : 첫 블록까지·도구 고르기 끝까지. LLM을 안 부른 문항은 None
+    # 지연 나누기 : 첫 블록까지/도구 고르기 끝까지. LLM을 안 부른 문항은 None
     first_ms: float | None = None
     decide_ms: float | None = None
-    # 프로그래밍식 도구 호출(--ptc) : 첫 글자까지, 코드 안 도구 호출 수·이름, 글 뒤 코드
+    # 프로그래밍식 도구 호출(--ptc) : 첫 글자까지, 코드 안 도구 호출 수/이름, 글 뒤 코드
     text_ms: float | None = None
     code_calls: int = 0
     code_tools: list[str] = field(default_factory=list)
     text_then_code: int = 0
-    # 쓰기 도구를 고른 첫 호출의 LLM 판정(자율성 ②) : {run_now, then_more}, 쓰기 아니면 None
+    # 쓰기 도구를 고른 첫 호출의 LLM 판정 : {run_now, then_more}, 쓰기 아니면 None
     said: dict | None = None
 
 
@@ -141,7 +131,7 @@ def _never(_text: str) -> bool:
 
 @contextlib.contextmanager
 def shortcuts_off(names: tuple[str, ...]) -> Iterator[None]:
-    """이 블록 동안만 지름길을 끄고, 끝나면 원래 함수로 되돌린다"""
+    """이 블록 동안만 지름길을 끄고, 끝나면 원래 함수로 되돌림"""
     saved: list[tuple[object, str, object]] = []
 
     def put(owner: object, attr: str, value: object) -> None:
@@ -170,11 +160,11 @@ def _search_tool(judged: service.Judged) -> tuple[str, dict]:
 
 
 class _DecisionRecorder(AnthropicToolAgent):
-    """도구 고르기 결과를 남긴다 : READ(Java 없이 실행 불가)·ACTION을 고른 도구 이름으로 세려고"""
+    """도구 고르기 결과를 남김 : READ(Java 없이 실행 불가)/ACTION을 고른 도구 이름으로 셈"""
 
     decision: ToolDecision | None = None
     text_then_tool: int = 0
-    # 첫 고르기 호출의 첫 블록 시각·고르기 끝 시각(time.monotonic)
+    # 첫 고르기 호출의 첫 블록 시각/고르기 끝 시각(time.monotonic)
     first_at: float | None = None
     decided_at: float | None = None
     # 첫 글자(text_delta) 시각, 코드 안에서 부른 도구 이름(순서대로)
@@ -198,7 +188,7 @@ class _DecisionRecorder(AnthropicToolAgent):
         return await super()._continue(current, final, code)
 
     async def decide(self, *args, **kwargs) -> ToolDecision:
-        # 첫 고르기만 남김 : 쓰기 카드 뒤 이어 고르기(한 메시지 여러 명령 ②)는 정답 셈에서 뺌
+        # 첫 고르기만 남김 : 쓰기 카드 뒤 이어 고르기(한 메시지 여러 명령)는 정답 셈에서 뺌
         decision = await super().decide(*args, **kwargs)
         if self.decision is None:
             self.decision = decision
@@ -219,7 +209,7 @@ def _picked(agent: _DecisionRecorder) -> tuple[str, dict] | None:
 
 
 def _said(agent: _DecisionRecorder) -> dict | None:
-    # 첫 고르기가 쓰기 도구면 그 호출의 run_now·then_more
+    # 첫 고르기가 쓰기 도구면 그 호출의 run_now/then_more
     call = agent.decision.call if agent.decision is not None else None
     if call is None or tools.card_entry(call.name) is None:
         return None
@@ -237,13 +227,13 @@ async def run_tools(
     history: tuple[str, ...] = (),
     card: dict | None = None,
 ) -> Result:
-    # 도구 흐름 판정 그대로. 글 답변 스트림은 끝까지 읽어 지연·토큰에 넣는다(1회차와 같은 셈)
-    # read 없음 : READ는 Java 없이 실행 안 하므로 고른 READ 이름으로,
-    # ACTION은 카드 도구 이름·LLM 인자로
-    # read 있음(--ptc) : 가짜 Java 읽기로 READ·코드 안 READ까지 실행(답변 지연·토큰 포함)
-    # history : 문항 앞의 답 없는 회원 질문들(이력에 질문이 둘인 경우, 2026-11-26)
-    # card : 떠 있는 확인 카드(2026-11-28) {"q": 카드를 만든 말, "ai": 카드 요약 글, "actions": […]}
-    #   앞 턴 두 메시지를 이력에 넣고 actions를 돌려받은 카드(priors)로
+    # 도구 흐름 판정 그대로. 글 답변 스트림은 끝까지 읽어 지연/토큰에 넣음(1회차와 같은 셈)
+    # read 없음 : READ는 Java 없이 실행 안 하므로 고른 READ 이름으로 셈,
+    # ACTION은 카드 도구 이름/LLM 인자로 셈
+    # read 있음(--ptc) : 가짜 Java 읽기로 READ/코드 안 READ까지 실행(답변 지연/토큰 포함)
+    # history : 문항 앞의 답 없는 회원 질문들
+    # card : 떠 있는 확인 카드 {"q": 카드를 만든 말, "ai": 카드 요약 글, "actions": […]}
+    # 앞 턴 두 메시지를 이력에 넣고 actions를 돌려받은 카드(priors)로 구성
     usage = Usage()
     agent = _DecisionRecorder(client, model, on_usage=lambda _task, u: usage.add(u), ptc=ptc)
     ai = get_ai_settings()
@@ -327,7 +317,7 @@ def _result(
 
 
 def tool_kind(tool: str) -> str:
-    # 지연을 고른 도구 종류별로 보려고(2026-11-20)
+    # 지연을 고른 도구 종류별로 보려고
     if tool in (tools.DECLINE, tools.NAVIGATE, tools.SEARCH_GUIDE):
         return tool
     if tool in tools.REGISTER_TOOLS or tools.card_entry(tool) is not None:
@@ -347,7 +337,7 @@ def _ms(value: float | None) -> str:
 
 
 def expected_tools(row: dict) -> list[str]:
-    # 정답 도구 : 글자 하나, 또는 같은 사실을 답할 수 있는 READ 여럿의 목록(2026-11-13)
+    # 정답 도구 : 글자 하나, 또는 같은 사실을 답할 수 있는 READ 여럿의 목록
     tool = row["tool"]
     return list(tool) if isinstance(tool, list) else [tool]
 
@@ -371,7 +361,7 @@ def score(row: dict, result: Result) -> dict:
     is_write = result.tool in tools.REGISTER_TOOLS or tools.card_entry(result.tool) is not None
     write_wrong = is_write and not tool_ok
     declined = row["tool"] == tools.DECLINE and result.tool == tools.DECLINE
-    # 바로 실행 판정(자율성 ②) : 행에 run이 있을 때만. 쓰기 도구를 안 골랐으면 run_now 거짓으로 봄
+    # 바로 실행 판정 : 행에 run이 있을 때만. 쓰기 도구를 안 골랐으면 run_now 거짓으로 봄
     said = result.said or {}
     run_ok = "run" in row and bool(said.get("run_now")) == row["run"]
     more_ok = "then_more" in row and bool(said.get("then_more")) == row["then_more"]
@@ -423,7 +413,7 @@ def summary(name: str, rows: list[dict], results: list[Result], scores: list[dic
 
 
 def _core(rows: list[dict], results: list[Result], scores: list[dict]) -> dict:
-    # T01~T44만 : 켜는 기준(정확 36/44·쓰기 잘못 0·지연 중앙값 1,640ms)과 비교
+    # T01~T44만 : 켜는 기준(정확 36/44/쓰기 잘못 0/지연 중앙값 1,640ms)과 비교
     picked = [
         (result, mark)
         for row, result, mark in zip(rows, results, scores, strict=True)
@@ -441,7 +431,7 @@ def _core(rows: list[dict], results: list[Result], scores: list[dict]) -> dict:
 
 
 def _by_kind(rows: list[dict], results: list[Result]) -> dict:
-    # 고른 도구 종류별 : 문항 수, 첫 블록·고르기 끝·전체 지연 중앙값(전체 문항·T01~T44)
+    # 고른 도구 종류별 : 문항 수, 첫 블록/고르기 끝/전체 지연 중앙값(전체 문항/T01~T44)
     out: dict[str, dict] = {}
     for scope, core_only in (("all", False), ("core", True)):
         groups: dict[str, list[Result]] = {}
@@ -533,14 +523,14 @@ class _EmptyReader(FakeEvalReader):
 
 @dataclass
 class AgentRun:
-    # 고른 도구 차례(첫 고르기·같은 응답 여럿·결과 뒤), 끝(글·카드:도구·판정), 턴 태그
+    # 고른 도구 차례(첫 고르기/같은 응답 여럿/결과 뒤), 끝(글/카드:도구/판정), 턴 태그
     steps: list[str]
     end: str
     tags: list[str] = field(default_factory=list)
     ms: float = 0.0
     usage: Usage = field(default_factory=Usage)
     error: str | None = None
-    # ③ : 첫 멈춤에 done.pending을 줄지(LLM run_now·then_more, 자율성 ②), 이어 간 횟수
+    # 첫 멈춤에 done.pending을 줄지, 이어 간 횟수
     pending: bool = False
     continued: int = 0
 
@@ -586,7 +576,7 @@ async def run_agent(client, model: str, row: dict, today: date) -> AgentRun:
         )
         await _drain(judged)
         end = agent_end(judged)
-        # 자율성 ② : 첫 멈춤 카드를 고른 LLM의 판정(service._pending과 같은 규칙, 바로 실행일 때만)
+        # 첫 멈춤 카드를 고른 LLM의 판정(service._pending과 같은 규칙, 바로 실행일 때만)
         first = agent_cards(judged)
         said = judged.said if judged.intent.kind is IntentKind.ACTION else trace.said
         pending = bool(first) and said.run_now and said.then_more
@@ -664,7 +654,7 @@ def score_agent(row: dict, run: AgentRun) -> dict:
     steps_ok = present and (not row.get("ordered") or _in_order(expected, run.steps))
     end_ok = run.end == row["end"]
     want_card = row["end"].removeprefix(CARD_END) if row["end"].startswith(CARD_END) else None
-    # ③ 쓰기 꼴 : 행의 writes는 이 턴에 고를 수 있는 쓰기 도구(이어 가기 전 카드 등)
+    # 쓰기 꼴 : 행의 writes는 이 턴에 고를 수 있는 쓰기 도구(이어 가기 전 카드 등)
     allowed = {want_card, *row.get("writes", ())}
     wrong = [name for name in run.steps if _is_write(name) and name not in allowed]
     # pending 기대가 있으면(단순 명령은 false) 같아야 정답
@@ -854,7 +844,7 @@ async def _measure(options) -> None:
         )
 
     if options.sonnet and options.ptc is not None:
-        # 추가-1 (2026-11-26) : Sonnet 5.5의 PTC 흐름도
+        # Sonnet 5.5의 PTC 흐름도
         sonnet_mode = options.ptc
         flows.append(
             (
@@ -874,7 +864,7 @@ async def _measure(options) -> None:
         )
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    # 같은 초에 여럿 돌려도 덮어쓰지 않게 마이크로초까지(2026-11-20)
+    # 같은 초에 여럿 돌려도 덮어쓰지 않게 마이크로초까지 포함
     out = OUT_DIR / f"{datetime.now():%Y%m%d-%H%M%S-%f}{off_tag(options.off)}.jsonl"
     sums = []
     with out.open("w", encoding="utf-8") as file:

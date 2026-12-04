@@ -55,7 +55,7 @@ def room_of(client, java, pet_sn: int | None = None) -> int:
     return java.add_room(1, "제목", pet_sn=pet_sn, cn="안녕")
 
 
-# 도구 정의(설계 3-5절)
+# 도구 정의
 
 
 def test_도구는_builtin_등록_READ이고_설명과_인자_스키마를_모델에서_뽑는다():
@@ -68,10 +68,10 @@ def test_도구는_builtin_등록_READ이고_설명과_인자_스키마를_모�
             "draft_schedule",
             "draft_care_item",
             "decline",
-            # 떠 있는 카드 실행·버리기 (2026-11-28)
+            # 떠 있는 카드 실행/버리기
             "run_card",
             "drop_card",
-            # 영수증 저장 카드 (SCR-AIM-013 receipt-card, 2026-11-27)
+            # 영수증 저장 카드
             "draft_receipt_save",
         }
         | {
@@ -96,7 +96,7 @@ def test_도구는_builtin_등록_READ이고_설명과_인자_스키마를_모�
             "list_expenses",
         }
         | {
-            # 반려동물·캐릭터·커뮤니티·플레이스 READ(2026-11-11)
+            # 반려동물/캐릭터/커뮤니티/플레이스 READ
             "get_pet",
             "get_pixel_character",
             "get_points",
@@ -130,13 +130,13 @@ def test_도구는_builtin_등록_READ이고_설명과_인자_스키마를_모�
             "draft_pet_update",
             "draft_expense",
             "draft_observation_cycle",
-            # 검사 수치 저장(SCR-AIM-013 대화창 PDF, 2026-11-23)
+            # 검사 수치 저장
             "draft_inspection_values",
-            # 관찰 항목 등록(SCR-AIM-013 피부·눈 분석 카드, 2026-11-24)
+            # 관찰 항목 등록(피부/눈 분석 카드)
             "draft_observation_item",
         }
         | {
-            # 수정·삭제 도구(SCR-AIM-012, 2026-11-25)
+            # 수정/삭제 도구
             "draft_daily_health_record_update",
             "draft_checkup_update",
             "draft_prescription_update",
@@ -187,7 +187,7 @@ def test_도구_system에는_답변_규칙_화면_목록_안내서_목차가_들
     assert "6-1" in system
 
 
-# 인자 검증(설계 2절)
+# 인자 검증
 
 
 def test_매핑표에_없는_화면_번호는_인자_거부():
@@ -207,7 +207,7 @@ def test_매핑표의_화면_번호면_그_행():
 
 
 def test_모르는_도구나_형식이_틀린_인자는_거부():
-    # delete_pet은 2026-11-27 실음(새 도구 싣기 ③) : 없는 도구 예는 회원 탈퇴
+    # delete_pet은 실려 있음 : 없는 도구 예는 회원 탈퇴
     assert tools.parse("delete_member", {}).args is None
     assert tools.parse("navigate", {"screen_num": "가계부"}).args is None
 
@@ -269,7 +269,7 @@ def test_설정을_켜고_키가_비면_502():
     assert (raised.value.code, raised.value.http_code) == ("EXTERNAL_API_ERROR", 502)
 
 
-# 도구별 SSE(응답 계약 그대로, 설계 6절)
+# 도구별 SSE(응답 계약 그대로)
 
 
 def test_navigate는_ROUTE와_이동_안내_저장(client, java):
@@ -308,7 +308,7 @@ def test_안내서_청크가_없으면_범위_안내(client, java):
 
 @pytest.mark.parametrize("text", ["안녕하세요", "고마워!!", "ㅋㅋㅋ", "네 감사합니다~"])
 def test_인사_잡담에_도구_없이_답하면_고지가_없어야_한다(client, java, text):
-    # FN-AIM-002-03 추가 요청(2026-11-09) : 인사·잡담 바로 답은 건강 관련 응답이 아님
+    # FN-AIM-002-03 : 인사/잡담 바로 답은 건강 관련 응답이 아님
     use_agent(client, FakeToolAgent(texts=("반가워요.",)))
     room = room_of(client, java)
     evs = events(send(client, room, text))
@@ -393,7 +393,7 @@ def test_등록_도구는_추출기_없이_도구_인자로_카드(client, java)
     room = room_of(client, java, pet_sn=CHOCO)
     evs = events(send(client, room, "다음 주 화요일 오후 3시에 병원 가는 거 등록해 줘"))
 
-    # SCR-AIM-012 2단계 ④ : 등록 카드도 확인 카드(ACTION)
+    # 등록 카드도 확인 카드(ACTION)
     assert evs[0][1]["kind"] == "ACTION"
     values = evs[-1][1]["action"]["input"]
     assert (values["schdlDt"], values["hrInptYn"]) == ("2026-10-06T15:00:00", True)
@@ -532,7 +532,7 @@ def test_도구_요청은_도구_정의와_캐시한_system과_오늘_날짜를_
 
     body = fake.requests[0]
     assert [t["name"] for t in body["tools"]] == [d["name"] for d in tools.tool_definitions()]
-    assert body["tool_choice"] == {"type": "auto"}  # 2026-11-26 한 응답 도구 여럿
+    assert body["tool_choice"] == {"type": "auto"}  # 한 응답 도구 여럿
     assert body["system"][0]["cache_control"] == {"type": "ephemeral"}
     assert body["system"][1]["text"] == "오늘: 2026-09-29 (화)"
     assert body["messages"] == CONTEXT
@@ -594,7 +594,7 @@ def test_사용량은_평가용_콜백에_넘긴다():
     assert usages == ["도구 고르기"]
 
 
-# 채팅 확인 안내 문구 (2026-11-20) : 확인 카드는 대화로 확인, [확인] 버튼을 누르라고 하지 않는다
+# 채팅 확인 안내 문구 : 확인 카드는 대화로 확인, [확인] 버튼을 누르라고 하지 않음
 def test_도구_설명에는_확인_버튼을_누르라는_말이_없어야_한다():
     defs = {d["name"]: d["description"] for d in tools.tool_definitions()}
     for name, description in defs.items():
@@ -610,7 +610,7 @@ def test_도구_system에는_채팅_확인_규칙이_들어가고_확인_버튼_
     assert "[확인]을 누르" not in system
 
 
-# 2026-11-26 추가-2 : 실행 결과 글(✔) 뒤 "등록 됐어?"에 아직 안 됐다고 답하지 않게
+# 실행 결과 글(✔) 뒤 "등록 됐어?"에 아직 안 됐다고 답하지 않게
 def test_도구_system에는_결과_글이_저장_완료인지_알려_주는_규칙이_들어간다():
     system = tool_system()
     assert clients.ACTION_RESULT_RULE in system
@@ -618,7 +618,7 @@ def test_도구_system에는_결과_글이_저장_완료인지_알려_주는_규
     assert "'취소됨 —'·'실패 —'" in clients.ACTION_RESULT_RULE
 
 
-# 사람 확인 피드백 2차 (2026-11-25) : 대표 용어·뜻 없는 글자가 섞인 포인트
+# 대표 용어/뜻 없는 글자가 섞인 포인트
 def test_반려동물_캐릭터_도구_설명에는_대표_반려동물_용어_규칙이_들어간다():
     defs = {d["name"]: d["description"] for d in tools.tool_definitions()}
     for name in ("list_pets", "get_pet", "list_pixel_characters", "list_shop_items"):

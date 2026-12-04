@@ -40,7 +40,7 @@ def fake_auth_check(request: httpx2.Request) -> httpx2.Response:
 
 
 class FakeLabClient:
-    """behavior: ok·empty·not_lab·error·slow. 받은 PDF는 calls에 기록"""
+    """behavior: ok/empty/not_lab/error/slow. 받은 PDF는 calls에 기록"""
 
     def __init__(self, behavior: str = "ok") -> None:
         self.behavior = behavior
@@ -112,7 +112,7 @@ def test_PDF를_읽어_SCR_HLT_007_입력값_모양으로_돌려준다(client, l
             "refUplmtNvl": None,
         },
     ]
-    # 혈액검사가 아닌 항목은 이름만 안내용으로
+    # 혈액검사가 아닌 항목은 이름만 안내용으로 사용
     assert data["excludedArtclNms"] == ["요비중"]
 
 

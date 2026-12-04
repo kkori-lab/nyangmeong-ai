@@ -1,5 +1,5 @@
-"""SCR-AIM-012 수정·삭제 도구 (2026-11-25 추가 요청)
-- 삭제 카드 : READ 결과 행으로 대상 글(targetText), 확인 말은 삭제 동사가 든 말만
+"""수정/삭제 도구
+- 삭제 카드 : READ 결과 행으로 대상 글(targetText), 확인 말은 삭제 동사가 든 말로 한정
 - 수정 카드 : 말한 칸만 input에 (PATCH는 보낸 값만 수정)"""
 
 import pytest
@@ -101,10 +101,10 @@ def test_READ_결과로_삭제_카드와_대상_글을_만든다(client, java):
     assert action["call"]["method"] == "DELETE"
     assert action["input"] == {"petSn": CHOCO, "dailyHlthRcdSn": 51}
     assert action["targetText"] == TARGET
-    # READ 뒤 카드의 답변 글은 LLM이 씀 : 카드 요약(대상 글)과 '삭제해 줘' 안내를 tool_result로
+    # READ 뒤 카드의 답변 글은 LLM이 씀 : 카드 요약(대상 글)과 '삭제해 줘' 안내를 tool_result에 전달
     assert f"초코 건강 일지 삭제 — {TARGET}" in agent.results[1]
     assert "'삭제해 줘'" in agent.results[1]
-    # 카드 턴 저장 글(돌려받은 카드를 다시 띄울 때) : 고칠 칸이 없어 확인 말 안내만
+    # 카드 턴 저장 글(돌려받은 카드를 다시 띄울 때) : 고칠 칸이 없어 확인 말 안내만 표시
     assert action_ask_message(ActionCard.model_validate(action)) == (
         f"초코 건강 일지 삭제 — {TARGET}\n{ACTION_ASK_DELETE}"
     )
@@ -164,7 +164,7 @@ def test_삭제_카드_취소_말은_삭제하지_않았어요(client, java):
 
     done = done_of(send(client, room, "아니", DRAFT))
 
-    # 2026-12-01 남은 메모 2 ① : 말 취소 글 뒤에 버튼 취소와 같은 '취소됨 —' 결과 줄
+    # 말 취소 글 뒤에 버튼 취소와 같은 '취소됨 —' 결과 줄
     first, *dropped = done["message"]["cnvrsCn"].split("\n")
     assert first == "삭제하지 않았어요."
     assert dropped and all(line.startswith("취소됨 — ") for line in dropped)
@@ -230,7 +230,7 @@ def test_대상_글이_없는_삭제_결과는_label만(client, java):
     assert java.ai_messages(room)[-1]["cnvrsCn"] == "✔ 지출 삭제"
 
 
-# 수정 : 말한 칸만
+# 수정 : 말한 칸만 반영
 
 
 def test_건강_일지_수정은_말한_칸만_보낸다(client, java):
@@ -255,7 +255,7 @@ def test_건강_일지_수정은_말한_칸만_보낸다(client, java):
     assert "'수정해 줘'" in agent.results[1]
 
 
-# 대상 글 : target_fields 칸 (코드 이름·단위·다른 READ 행·시간 미입력)
+# 대상 글 : target_fields 칸 (코드 이름/단위/다른 READ 행/시간 미입력)
 
 
 def target_of(tool: str, values: dict, data: object) -> str | None:

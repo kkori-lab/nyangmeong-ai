@@ -113,7 +113,7 @@ def test_제목_응답이_비면_첫_메시지_앞_30자를_쓴다():
 
 @pytest.mark.parametrize("text", ["가계부", " ㅋㅋㅋㅋ ", "가" * 15])
 def test_짧은_첫_메시지는_LLM_없이_그대로_제목(text):
-    # '가계부' → '가계부 작성 방법'처럼 뜻이 덧붙지 않게(2026-10-29)
+    # '가계부' → '가계부 작성 방법'처럼 뜻이 덧붙지 않게
     fake = replying("가계부 작성 방법")
     assert generate(fake, text) == text.strip()
     assert fake.requests == []
@@ -219,7 +219,7 @@ CONTEXT = [
 
 
 def test_답변_시스템_프롬프트는_개인_데이터와_진단을_제한한다():
-    # FN-AIM-002-08·09
+    # FN-AIM-002-08, FN-AIM-002-09
     assert "개인 데이터" in ANSWER_SYSTEM
     assert "진단" in ANSWER_SYSTEM
     assert "수의사" in ANSWER_SYSTEM

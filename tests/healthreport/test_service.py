@@ -84,7 +84,7 @@ def refresh(client: TestClient, headers=None):
     return client.post(REFRESH_URL, headers={**AJAX, **COOKIE} if headers is None else headers)
 
 
-# ① 저장본 해시가 지금 입력과 같으면 그대로
+# 저장본 해시가 지금 입력과 같으면 그대로
 def test_입력_해시가_같으면_LLM과_저장을_부르지_않고_저장본(client, gen, repo) -> None:
     data = sample_input()
     repo.source = source(data, saved_for(data), rfrsh=True)
@@ -104,7 +104,7 @@ def test_입력_해시가_같으면_LLM과_저장을_부르지_않고_저장본(
     assert repo.gets == [(3, BASE_YMD)]
 
 
-# ② 기록 하나가 바뀌면 다시 생성
+# 기록 하나가 바뀌면 다시 생성
 def test_기록_하나가_바뀌면_다시_생성하고_새_해시로_저장(client, gen, repo) -> None:
     old = sample_input(5.2)
     new = sample_input(4.6)
@@ -131,7 +131,7 @@ def test_기록_하나가_바뀌면_다시_생성하고_새_해시로_저장(cli
     assert saved.base_ymd == BASE_YMD
 
 
-# ③ 저장본이 없으면 ②와 같다
+# 저장본이 없으면 다시 생성
 def test_저장본이_없으면_생성하고_저장(client, gen, repo) -> None:
     repo.source = source(sample_input(), None)
 
@@ -143,7 +143,7 @@ def test_저장본이_없으면_생성하고_저장(client, gen, repo) -> None:
     assert repo.saves[0][1].rfrsh_yn is False
 
 
-# ④ 기록이 같고 기준일만 다르면 다시 생성 (자정 갱신)
+# 기록이 같고 기준일만 다르면 다시 생성 (자정 갱신)
 def test_기록이_같아도_기준일이_바뀌면_다시_생성(client, gen, repo) -> None:
     data = sample_input()
     repo.source = source(data, saved_for(data, date(2026, 11, 3)))
@@ -155,7 +155,7 @@ def test_기록이_같아도_기준일이_바뀌면_다시_생성(client, gen, r
     assert repo.saves[0][1].input_hash == rules.input_hash(BASE_YMD, data)
 
 
-# ⑤ 저장 실패해도 200
+# 저장 실패해도 200
 def test_저장이_실패해도_리포트는_200(client, gen, repo) -> None:
     repo.save_fails = True
 

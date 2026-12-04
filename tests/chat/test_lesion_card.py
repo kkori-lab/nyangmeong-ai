@@ -1,6 +1,6 @@
-"""대화창 피부·눈 분석 결과 카드 (SCR-AIM-013, 2026-11-24 추가 요청)
+"""대화창 피부/눈 분석 결과 카드
 - POST /ai/conversations/{방}/lesion-card : 결과 요약 AI 메시지 + 지속 관찰 항목 확인 카드
-- 카드 도구 draft_observation_item(백엔드 PR #295), 사진은 React가 카드에 첨부"""
+- 카드 도구 draft_observation_item, 사진은 React가 카드에 첨부"""
 
 from datetime import datetime
 
@@ -90,7 +90,7 @@ def test_피부_판정이면_요약을_저장하고_부위를_비운_관찰_항�
     assert text.startswith("피부 분석 — 진료 권장\n- 탈모 (확신도 높음)\n- 비듬 (확신도 보통)\n")
     assert "털이 빠진 곳을 사진으로 남겨 두세요." in text
     assert NOTICE in text
-    # 2026-11-30 자율성 ② : 물음 틀 문장 대신 알림
+    # 물음 틀 문장 대신 알림
     assert "초코의 지속 관찰 항목으로 남기면 분석한 사진도 함께 저장해요." in text
     assert "남길까요?" not in text
     assert "file" not in text

@@ -1,7 +1,7 @@
-"""확인 카드 빈 칸 되물음 다듬기 (SCR-AIM-013·012, 2026-11-24 frontend-66 요청)
+"""확인 카드 빈 칸 되물음 다듬기
 - 사진(file) 칸은 React가 카드에 붙이므로 말로 묻지 않고, 사진 칸만 비면 확인 말에 실행 지시
-- 빈 칸 이름에 Java 칸 이름(hrInptYn 등)을 쓰지 않는다
-- lesion-card memoCn에 규칙 버전을 넣지 않는다(로그에만)"""
+- 빈 칸 이름에 Java 칸 이름(hrInptYn 등)을 쓰지 않음
+- lesion-card memoCn에 규칙 버전을 넣지 않음(로그에만 기록)"""
 
 import logging
 import re
@@ -48,10 +48,10 @@ def test_눈_카드에_확인_말이면_사진_칸만_비어도_실행을_지시
 
     assert len(agent.decides) == 1
     assert done["execute"] is True
-    # 사진 칸만 빈 카드의 확인 말 : 버튼을 말하지 않는 사진 안내 (2026-11-24 LJS 결정)
+    # 사진 칸만 빈 카드의 확인 말 : 버튼을 말하지 않는 사진 안내
     assert done["message"]["cnvrsCn"] == ACTION_EXECUTE_PHOTO_MESSAGE
     assert "file" not in done["message"]["cnvrsCn"]
-    # 카드 missing에는 사진 칸을 그대로 둔다(React가 붙일 칸)
+    # 카드 missing에는 사진 칸을 그대로 둠(React가 붙일 칸)
     assert done["action"]["missing"] == ["file"]
 
 

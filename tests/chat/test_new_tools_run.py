@@ -1,7 +1,7 @@
-"""새 도구 싣기 검증 1회차 고침 (2026-11-27)
-- 아이템 구매 "사 줘"·"구매해 줘"도 명령형이라 빈 칸이 없으면 첫 턴에 바로 실행(사람 결정)
+"""새 도구 실행 보강
+- 아이템 구매 "사 줘"/"구매해 줘"도 명령형이라 빈 칸이 없으면 첫 턴에 바로 실행
 - 마지막 투약 취소 : 번호는 list_care_items에서 오늘 완료 수(todayCmptnCnt)가 있는 행의 careArtclSn
-  (Java care-completions 목록에는 투약 완료가 안 나옴, 검증 2회차)"""
+    (Java care-completions 목록에는 투약 완료가 안 나옴)"""
 
 import pytest
 
@@ -42,7 +42,7 @@ def agent_key(monkeypatch):
     ],
 )
 def test_구매_명령은_서버가_막지_않아야_한다(text):
-    # 2026-11-30 자율성 ② : 명령인지는 LLM run_now, 서버는 제안·허락 물음만 막음
+    # 명령인지는 LLM run_now, 서버는 제안/허락 물음만 막음
     assert not rules.asks_whether(text)
 
 

@@ -1,4 +1,4 @@
-"""떠 있는 카드 확인·취소를 도구 고르기 LLM이 정함 (2026-11-28, SCR-AIM-004·012 공통)
+"""떠 있는 카드 확인/취소를 도구 고르기 LLM이 정함
 - run_card : 카드 실행 지시, drop_card : 카드 버림, 카드 없이 고르면 폴백
 - 삭제류 카드는 "응"만으로 실행하지 않음. 카드 자기 동사("해제해 줘")는 확인 말
 - 카드 턴에 도구 고르기 장애 : 실행하지 않고 카드를 그대로 다시 줌"""
@@ -95,7 +95,7 @@ def test_삭제_카드에_응으로_run_card를_골라도_실행하지_않고_�
 def test_첫_턴_해제_명령은_바로_실행하지_않고_카드여야_한다():
     card = _card(UNLINK_TOOL, UNLINK["input"])
 
-    # LLM이 run_now를 줘도 삭제류 카드는 삭제 동사("삭제·지워·없애")가 든 말일 때만
+    # LLM이 run_now를 줘도 삭제류 카드는 삭제 동사("삭제/지워/없애")가 든 말일 때만 실행
     assert service.runs_now([card], "탄이 공동양육자 두부아빠 해제해줘", True) is False
 
 
@@ -107,7 +107,7 @@ def test_drop_card를_고르면_카드를_버려야_한다(client, java):
 
     assert done["execute"] is False
     assert done.get("action") is None
-    # 2026-12-01 남은 메모 2 ① : 말 취소 글 뒤에 버튼 취소와 같은 '취소됨 —' 결과 줄
+    # 말 취소 글 뒤에 버튼 취소와 같은 '취소됨 —' 결과 줄
     first, *dropped = done["message"]["cnvrsCn"].split("\n")
     assert first == "지정하지 않았어요."
     assert dropped and all(line.startswith("취소됨 — ") for line in dropped)

@@ -1,4 +1,4 @@
-"""확인 카드를 모달 대신 채팅으로 확인 (SCR-AIM-012 2단계, 2026-11-13 추가 요청)
+"""확인 카드를 모달 대신 채팅으로 확인
 - 카드 턴 : 카드 요약 글을 AI 메시지로 저장(done.message), 카드는 done.action 그대로
 - 다음 턴 : 돌려받은 카드 + 확인 말이면 LLM 없이 done.execute, 취소 말이면 카드 없이 끝냄"""
 
@@ -90,7 +90,7 @@ def test_빈_칸이_있는_카드_턴은_빈_칸을_말로_묻는다(client, jav
     use_agent(client, FakeToolAgent(HEALTH, {"daily_rcd_idct_cd": WEIGHT, "rcd_nvl": 4.2}))
     room = room_of(client, java, pet_sn=CHOCO)
 
-    # 날짜 말이 없으면 오늘로 채우므로(2026-11-23) 다른 날·시간 없음으로 빈 칸을 만든다
+    # 날짜 말이 없으면 오늘로 채워지므로 다른 날/시간 없음으로 빈 칸 생성
     done = done_of(send(client, room, "초코 그저께 체중 4.2kg 기록해줘"))
 
     assert done["action"]["missing"] == ["rcdDt"]
@@ -134,7 +134,7 @@ def test_취소_말은_카드_없이_끝낸다(client, java):
     assert len(agent.decides) == 1
     assert done["action"] is None
     assert done["execute"] is False
-    # 2026-12-01 남은 메모 2 ① : 말 취소 글 뒤에 버튼 취소와 같은 '취소됨 —' 결과 줄
+    # 말 취소 글 뒤에 버튼 취소와 같은 '취소됨 —' 결과 줄
     first, *dropped = done["message"]["cnvrsCn"].split("\n")
     assert first == ACTION_DROP_MESSAGE
     assert dropped and all(line.startswith("취소됨 — ") for line in dropped)
@@ -164,7 +164,7 @@ def test_칸을_고치는_말은_지금처럼_도구_흐름으로_간다(client,
     assert "4.5" in done["message"]["cnvrsCn"]
 
 
-# 수정 카드 확인 말 (2026-11-20) : 실행·취소 글도 "수정"
+# 수정 카드 확인 말 : 실행/취소 글도 "수정"
 
 PET_UPDATE = "draft_pet_update"
 PET_FULL = {"petSn": CHOCO, "goalBdwg": 4}
@@ -188,7 +188,7 @@ def test_수정_카드에_취소_말이면_수정하지_않았어요를_저장�
 
     done = done_of(send(client, room, "아니", action={"tool": PET_UPDATE, "input": PET_FULL}))
 
-    # 2026-12-01 남은 메모 2 ① : 말 취소 글 뒤에 버튼 취소와 같은 '취소됨 —' 결과 줄
+    # 말 취소 글 뒤에 버튼 취소와 같은 '취소됨 —' 결과 줄
     first, *dropped = done["message"]["cnvrsCn"].split("\n")
     assert first == "수정하지 않았어요."
     assert dropped and all(line.startswith("취소됨 — ") for line in dropped)

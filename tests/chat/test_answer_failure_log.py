@@ -1,7 +1,7 @@
-"""SCR-AIM-002 답변 실패 이유 로그 (FN-AIM-002-07, 추가 요청)
+"""답변 실패 이유 로그
 
-첫 글자 전·도중 실패, 반려동물 목록 실패, 도구 고르기 시간 초과마다 이유 한 줄.
-로그에는 이유 종류·글자 수·ms·방 번호만 남고 사용자 글·답변 글 원문은 없다."""
+첫 글자 전/도중 실패, 반려동물 목록 실패, 도구 고르기 시간 초과마다 이유 한 줄.
+로그에는 이유 종류, 글자 수, ms, 방 번호만 남고 사용자 글, 답변 글 원문은 안 남김"""
 
 import asyncio
 import json
@@ -225,7 +225,7 @@ class _SlowAgent:
         return ToolDecision()
 
     async def scope(self, messages) -> ScopeVerdict:
-        # 바로 답 범위 판정(④ 고르기와 함께 띄움) : 늘 범위 안
+        # 바로 답 범위 판정 : 늘 범위 안
         return ScopeVerdict(True)
 
 

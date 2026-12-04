@@ -36,7 +36,7 @@ def fake_auth_check(request: httpx2.Request) -> httpx2.Response:
 
 
 class FakeEyeJudge:
-    """result: 돌려줄 판정(None = 거절·깨진 출력) 또는 behavior slow·error. 받은 사진은 calls에"""
+    """result: 돌려줄 판정(None = 거절/깨진 출력) 또는 behavior. 받은 사진은 calls에 기록"""
 
     def __init__(self) -> None:
         self.result: EyeJudgement | None = EyeJudgement(
@@ -117,10 +117,10 @@ def test_눈분석_반려동물_눈이_아니면_NOT_PET_EYE(client, judge):
 @pytest.mark.parametrize(
     "result",
     [
-        EyeJudgement(True, (Finding("redness", "LOW"),)),  # LOW만
+        EyeJudgement(True, (Finding("redness", "LOW"),)),  # LOW 단독
         EyeJudgement(True, (Finding("unknown_key", "HIGH"),)),  # 목록 밖 값
         EyeJudgement(True, ()),  # 병변 없음
-        None,  # 거절·깨진 출력
+        None,  # 거절/깨진 출력
     ],
     ids=["LOW만", "목록밖", "병변없음", "거절"],
 )

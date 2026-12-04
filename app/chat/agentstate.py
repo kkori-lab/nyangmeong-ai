@@ -1,9 +1,8 @@
-"""에이전트 루프 서명 토큰 (docs/design/agent.md 4절, 에이전트 ③ 2026-11-26)
-- Python은 상태가 없으므로 카드로 멈춘 루프를 React가 들고 있다가 agent-continue로 돌려준다
-- 모양 : base64url(JSON 본문) + "." + base64url(HMAC-SHA256(본문)). 암호화는 하지 않음(9절 1번)
-- 키 : AGENT_STATE_KEY, 비면 프로세스마다 무작위 키(key_of, 2026-11-27 결정)
-  Python 혼자 만들고 검사하므로 다른 서버와 나눌 필요가 없다
-  재시작하면 발급된 토큰만 무효, 서버 여러 대면 env에 같은 값"""
+"""[에이전트 루프 서명 토큰]
+- 카드로 멈춘 루프를 React가 들고 있다가 agent-continue로 돌려줌 (Python은 상태 없음)
+- 모양 : base64url(JSON 본문) + "." + base64url(HMAC-SHA256(본문)), 암호화 안 함
+- 키 : AGENT_STATE_KEY, 비면 프로세스마다 무작위 (서버 여러 대면 env에 같은 값)
+"""
 
 import base64
 import hashlib
@@ -18,7 +17,7 @@ VERSION = 1
 TTL_SEC = 600
 # 토큰 크기 상한 : 넘으면 pending 없이 지금 흐름으로 끝냄
 MAX_BYTES = 48 * 1024
-# AGENT_STATE_KEY가 빌 때 쓰는 키 : 프로세스가 뜰 때 한 번 만든다
+# AGENT_STATE_KEY가 빌 때 쓰는 키 : 프로세스가 뜰 때 한 번 만듦
 _PROCESS_KEY = secrets.token_urlsafe(32)
 
 
@@ -28,7 +27,7 @@ def key_of(configured: str) -> str:
 
 
 class AgentStateError(Exception):
-    """토큰 검사 실패 : reason은 로그용(서명·만료·방·버전·모양)"""
+    """토큰 검사 실패 : reason은 로그용(서명, 만료, 방, 버전, 모양)"""
 
     def __init__(self, reason: str) -> None:
         super().__init__(reason)
@@ -37,14 +36,11 @@ class AgentStateError(Exception):
 
 @dataclass
 class AgentState:
-    """[멈춘 루프]
-    - room : 대화방 번호, q : 이 턴 사용자 메시지 msgSeq, said : 그 글
-    - left : 남은 도구 호출 수(한 턴 TOOL_LIMIT에서 이어 가기 포함)
-    - seen : 번호 칸에 쓸 수 있는 이 턴 READ·실행 결과 번호(칸 이름 -> 번호 목록)
-    - notes : 이 턴 진행 기록(READ 결과 글·실행 결과 줄), 이어 갈 때 LLM에 줌
-    - cards : 이 멈춤에서 낸 카드의 {tool, input}
-    - done : 이 턴에서 실행이 끝난 카드의 {tool, input} (같은 쓰기 반복 막기)
-    - fixed : 칸 오류를 이미 한 번 고쳤음(두 번째 실패는 고치지 않음)"""
+    """[멈춘 루프] 대화방, 질문, 남은 도구 호출 수와 이 턴 진행 기록
+    - room, q, said : 대화방 번호, 이 턴 사용자 메시지 msgSeq와 그 글
+    - left, seen, notes : 남은 도구 호출 수, 번호 칸용 READ/실행 결과 번호, 진행 기록
+    - cards, done, fixed : 이 멈춤의 카드, 실행이 끝난 카드(같은 쓰기 반복 막기), 칸 오류 수정 여부
+    """
 
     room: int
     q: int
@@ -86,7 +82,7 @@ def sign(state: AgentState, key: str, now: float) -> str | None:
 
 
 def verify(token: str, key: str, room: int, now: float) -> AgentState:
-    """토큰 검사 : 서명 틀림·만료·다른 방·버전 다름·모양 틀림이면 AgentStateError"""
+    """토큰 검사 : 서명 틀림, 만료, 다른 방, 버전 다름, 모양 틀림이면 AgentStateError"""
     if not key:
         raise AgentStateError("no_key")
     body, dot, mac = token.partition(".")

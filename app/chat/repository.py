@@ -20,17 +20,17 @@ from app.core.backend import (
 )
 from app.core.config import Settings, get_settings
 
-# Java 대화 내부 API (2026-10-26 결정 : 저장·암호화·본인 대화 판정은 Java)
+# Java 대화 내부 API (저장, 암호화, 본인 대화 판정은 Java)
 CONVERSATIONS_PATH = "/internal/ai/conversations"
-# Java 등록 맥락 내부 API (SCR-AIM-012 반려동물 결정·같은 이름 케어 항목 안내)
+# Java 등록 맥락 내부 API (반려동물 결정, 같은 이름 케어 항목 안내)
 REGISTER_CONTEXT_PATH = "/internal/ai/register-context"
-# Java 라우팅 매핑표 내부 API (FN-ADM-080-04, 관리자 수정이 다음 호출부터 반영)
+# FN-ADM-080-04 : Java 라우팅 매핑표 내부 API, 관리자 수정은 다음 호출부터 반영
 ROUTES_PATH = "/internal/ai/routes"
 REQUESTED_WITH_HEADER = "X-Requested-With"
 
 
 class ConversationContext(ConversationDetail):
-    # 추가 요청(2026-11-24) : 컨텍스트 요약(Java 내부 응답에만). React 응답에는 싣지 않음
+    # 컨텍스트 요약 (Java 내부 응답에만, React 응답에는 안 실음)
     smry_cn: str | None = None
     # 요약 경계선 : 이 msgSeq까지 요약에 들어감
     smry_end_msg_seq: int | None = None
@@ -57,11 +57,11 @@ class ConversationRepository(Protocol):
 
 
 class JavaConversationRepository:
-    # 회원 판정은 Java(브라우저 Cookie). 인증 오류·404는 Java 응답 그대로 전달
+    # 회원 판정은 Java(브라우저 Cookie), 인증 오류와 404는 Java 응답 그대로 전달
     def __init__(self, client: httpx2.AsyncClient, settings: Settings, cookie: str | None) -> None:
         self._client = client
         self._settings = settings
-        # Java RequestedWithFilter가 /internal/**의 POST·PUT·PATCH·DELETE에도 적용
+        # Java RequestedWithFilter가 /internal/**의 POST/PUT/PATCH/DELETE에도 적용
         self._headers = {REQUESTED_WITH_HEADER: REQUESTED_WITH}
         if cookie:
             self._headers["Cookie"] = cookie
@@ -88,7 +88,7 @@ class JavaConversationRepository:
         await self._call("DELETE", f"{CONVERSATIONS_PATH}/{room_sn}")
 
     async def update_title(self, room_sn: int, title: str) -> ConversationSummary:
-        # 추가 요청(SCR-AIM-011) : 첫 답변 요약 제목, 암호화는 Java
+        # 첫 답변 요약 제목, 암호화는 Java
         body = {"cnvrsTtl": title}
         data = await self._call("PATCH", f"{CONVERSATIONS_PATH}/{room_sn}", json=body)
         return _parse(ConversationSummary, data)
@@ -96,7 +96,7 @@ class JavaConversationRepository:
     async def add_message(
         self, room_sn: int, role_cd: str, cn: str, cmptn_yn: bool = True
     ) -> ConversationMessage:
-        # msgSeq는 Java 채번. cmptnYn은 Java 기본값이 true라 미완료 답변(FN-AIM-002-07)만 전송
+        # FN-AIM-002-07 : 미완료 답변만 cmptnYn 전송 (Java 기본값 true), msgSeq는 Java 채번
         body = {"roleCd": role_cd, "cnvrsCn": cn}
         if not cmptn_yn:
             body["cmptnYn"] = False
@@ -104,7 +104,7 @@ class JavaConversationRepository:
         return _parse(ConversationMessage, data)
 
     async def save_summary(self, room_sn: int, cn: str, end_msg_seq: int) -> None:
-        # 추가 요청(2026-11-24) : 방당 1행 덮어쓰기, 경계선이 더 클 때만 바꾸는 것·암호화는 Java
+        # 방당 1행 덮어쓰기, 경계선이 더 클 때만 바꿈, 암호화는 Java
         body = {"smryCn": cn, "smryEndMsgSeq": end_msg_seq}
         await self._call("PUT", f"{CONVERSATIONS_PATH}/{room_sn}/summary", json=body)
 
@@ -132,9 +132,9 @@ def get_conversation_repository(
 
 @dataclass(frozen=True)
 class AiSettings:
-    # SYS_STNG_AI_TKN_UPLMT_CNT : 답변 최대 생성 토큰(FN-AIM-002-02)
+    # FN-AIM-002-02 : SYS_STNG_AI_TKN_UPLMT_CNT 답변 최대 생성 토큰
     max_tokens: int = 4500
-    # SYS_STNG_AI_CNVRS_TURN_CNT : 컨텍스트 턴 수(FN-AIM-011-15). 15턴마다 요약 (2026-11-24 결정)
+    # FN-AIM-011-15 : SYS_STNG_AI_CNVRS_TURN_CNT 컨텍스트 턴 수, 15턴마다 요약
     context_turns: int = 15
 
 
@@ -149,18 +149,18 @@ class PetInfo:
     pet_nm: str
     # FN-AIM-012-08 : 이 반려동물의 케어 항목 이름
     care_artcl_nms: tuple[str, ...] = ()
-    # FN-AIM-012-04 : 같은 이름 반려동물 구별(종 이름·품종 이름). LLM에 보내지 않음
+    # FN-AIM-012-04 : 같은 이름 반려동물 구별(종 이름, 품종 이름), LLM에 안 보냄
     pet_se_nm: str | None = None
     vrty_nm: str | None = None
 
 
 class RegisterContextRepository(Protocol):
-    # 쿠키 회원이 양육하는 반려동물(SCR-AIM-012 반려동물 결정·같은 이름 케어 항목 안내)
+    # 쿠키 회원이 양육하는 반려동물
     async def get_pets(self) -> list[PetInfo]: ...
 
 
 class RegisterContextItem(BaseModel):
-    # Java GET /internal/ai/register-context 응답 원소(백엔드 #54)
+    # Java GET /internal/ai/register-context 응답 원소
     pet_sn: int = Field(alias="petSn")
     pet_nm: str = Field(alias="petNm")
     care_artcl_nms: list[str] = Field(default_factory=list, alias="careArtclNms")
@@ -200,17 +200,18 @@ def get_register_context_repository(
 
 
 class ToolReader(Protocol):
-    # 도구 흐름 READ : Java 공개 API GET -> ApiResponse의 data (4xx·5xx는 BackendError·AppError)
-    # body : 저장하지 않는 POST READ(저장 전 중복 확인 등, 2026-11-27)의 JSON 본문. 있으면 POST
+    # 도구 흐름 READ : Java 공개 API GET의 ApiResponse data (4xx, 5xx는 BackendError, AppError)
+    # body : 저장 안 하는 POST READ(저장 전 중복 확인 등)의 JSON 본문, 있으면 POST
     async def read(self, path: str, params: dict, body: dict | None = None) -> object: ...
 
-    # 파일 응답 READ(response: "file", 2026-12-01) : (Content-Type, 바이트). 4xx·5xx는 read와 같음
+    # 파일 응답 READ(response: "file") : (Content-Type, 바이트), 4xx/5xx는 read와 같음
     async def read_file(self, path: str, params: dict) -> tuple[str, bytes]: ...
 
 
 class JavaToolReader:
     """[READ 도구 실행]
-    - 회원 판정·소유 검사는 Java 공개 API 그대로 : 브라우저 Cookie 전달, mbrSn 미전달"""
+    - 회원 판정과 소유 검사는 Java 공개 API 그대로 (브라우저 Cookie 전달, mbrSn 미전달)
+    """
 
     def __init__(self, client: httpx2.AsyncClient, settings: Settings, cookie: str | None) -> None:
         self._client = client
@@ -249,7 +250,7 @@ def get_tool_reader(
 
 
 class ReceiptSaveChecker(Protocol):
-    # 영수증 저장 전 확인(가계부 중복·가까운 예정 일정) : Java 공개 API POST, data 그대로
+    # 영수증 저장 전 확인(가계부 중복, 가까운 예정 일정) : Java 공개 API POST, data 그대로
     async def check(self, recpt_sn: int, body: dict) -> object: ...
 
 
@@ -258,7 +259,8 @@ RECEIPT_SAVE_CHECK_PATH = "/api/receipts/{recptSn}/save-check"
 
 class JavaReceiptSaveChecker:
     """[영수증 저장 전 확인] 저장은 하지 않는 POST
-    - 회원 판정·소유 검사는 Java : 브라우저 Cookie 전달"""
+    - 회원 판정과 소유 검사는 Java (브라우저 Cookie 전달)
+    """
 
     def __init__(self, client: httpx2.AsyncClient, settings: Settings, cookie: str | None) -> None:
         self._client = client
@@ -283,7 +285,7 @@ def get_receipt_save_checker(
 
 
 class RouteRepository(Protocol):
-    # FN-AIM-004-09 : 관리자가 고치는 라우팅 매핑표(SCR-ADM-080)
+    # FN-AIM-004-09 : 관리자가 고치는 라우팅 매핑표
     async def get_routes(self) -> list[RouteItem]: ...
 
 

@@ -32,7 +32,7 @@ class Finding:
 
 @dataclass(frozen=True)
 class EyeJudgement:
-    """판정기 공통 결과 : LLM·나중의 YOLO 판정기가 같은 모양을 돌려준다"""
+    """판정기 공통 결과, LLM과 나중의 YOLO 판정기가 같은 모양으로 반환"""
 
     pet_eye: bool
     findings: tuple[Finding, ...] = ()
@@ -43,7 +43,7 @@ class EyeJudgeApiError(Exception):
 
 
 class EyeJudge(Protocol):
-    # lesions: (키, 이름) 목록. 거절·깨진 출력은 None (서비스가 UNCLEAR로)
+    # lesions: (키, 이름) 목록, 거절/깨진 출력은 None (서비스가 UNCLEAR로)
     async def judge(
         self, jpeg: bytes, lesions: Sequence[tuple[str, str]]
     ) -> EyeJudgement | None: ...
@@ -51,7 +51,7 @@ class EyeJudge(Protocol):
 
 @lru_cache
 def output_model(keys: tuple[str, ...]) -> type[BaseModel]:
-    """목록 키만 허용하는 구조화 출력 모델 (목록 밖 값은 스키마 enum으로 막는다)"""
+    """목록 키만 허용하는 구조화 출력 모델 (목록 밖 값은 스키마 enum으로 막음)"""
     finding = create_model(
         "EyeFindingOutput",
         lesion=(Literal[keys], ...),  # type: ignore[valid-type]
@@ -81,7 +81,7 @@ def system_prompt(lesions: Sequence[tuple[str, str]]) -> str:
 
 
 class ClaudeEyeJudge:
-    # 로그에는 크기·건수·소요 시간만 (사진·판정 내용 제외)
+    # 로그에는 크기/건수/소요 시간만 (사진/판정 내용 제외)
     def __init__(self, llm: AsyncAnthropic, model: str, timeout_sec: float) -> None:
         self._llm = llm
         self._model = model
@@ -101,7 +101,7 @@ class ClaudeEyeJudge:
             {"type": "text", "text": "이 사진을 목록 안에서 판정해 줘."},
         ]
         try:
-            # 대화창용 제한(10초·재시도 1번) 대신 분석 제한 시간 하나만 적용
+            # 대화창용 제한(10초/재시도 1번) 대신 분석 제한 시간 하나만 적용
             llm = self._llm.with_options(timeout=self._timeout_sec, max_retries=0)
             response = await llm.messages.parse(
                 model=self._model,
@@ -141,7 +141,7 @@ def _elapsed(started: float) -> float:
 def get_eye_judge(
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> EyeJudge | None:
-    # 키 없으면 None : 업로드 검증 먼저, 502는 service에서
+    # 키 없으면 None : 업로드 검증 먼저, 502는 service에서 응답
     if not settings.llm_api_key.get_secret_value():
         logger.error("눈 분석 불가: .env.local의 LLM_API_KEY가 비어 있습니다")
         return None

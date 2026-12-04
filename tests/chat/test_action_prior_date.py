@@ -1,4 +1,4 @@
-"""추가-1 : 돌려받은 확인 카드의 날짜를 날짜 말 없는 메시지가 덮지 않는다 (SCR-AIM-012 2단계)"""
+"""돌려받은 확인 카드의 날짜를 날짜 말 없는 메시지가 덮지 않음"""
 
 import pytest
 
@@ -31,7 +31,7 @@ def weight_prior(**values) -> dict:
 
 
 def weight_card(client, java, text: str, prior: dict, **raw) -> dict:
-    # LLM은 설명대로 날짜를 말하지 않아도 오늘로 채운다(실측 2026-11-09 프론트 검증)
+    # LLM은 날짜를 말하지 않아도 설명대로 오늘로 채움
     args = {"daily_rcd_idct_cd": WEIGHT, "rcd_ymd": TODAY.isoformat(), "rcd_nvl": 4.5} | raw
     use_agent(client, FakeToolAgent("draft_daily_health_record", args))
     room = room_of(client, java, pet_sn=CHOCO)

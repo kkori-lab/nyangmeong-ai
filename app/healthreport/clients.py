@@ -14,7 +14,7 @@ from app.healthreport.schemas import HealthReportInput
 
 logger = logging.getLogger(__name__)
 
-# effort low : thinking 토큰도 max_tokens에 포함 (1024에서 JSON이 잘린 사례, handoff 참고)
+# effort low : thinking 토큰도 max_tokens에 포함 (1024에서 JSON이 잘린 사례)
 LLM_EFFORT = "low"
 LLM_MAX_TOKENS = 2048
 LOG_TEXT_CHARS = 80  # 실패 로그의 응답 앞부분 : 잘린 곳은 보이고 기록 값은 거의 안 섞이는 길이
@@ -25,7 +25,7 @@ class HealthReportApiError(Exception):
 
 
 class ReportOutput(BaseModel):
-    # 구조화 출력 : 필드를 늘리면 실제 API로 한 번 확인 (스키마 복잡도 거절 사례, handoff 참고)
+    # 구조화 출력 : 필드를 늘리면 실제 API로 한 번 확인 (스키마 복잡도 거절 사례)
     title: str
     tips: list[str] = []
 
@@ -58,11 +58,11 @@ GENERATE_SYSTEM = (
 
 
 class _BadOutput(Exception):
-    """잘림·모양 오류 : 한 번만 다시 요청한다"""
+    """잘림/모양 오류 : 한 번만 다시 요청"""
 
 
 class ClaudeReportGenerator:
-    # 로그에는 건수·소요 시간, 실패 때만 응답 앞 LOG_TEXT_CHARS자
+    # 로그에는 건수/소요 시간, 실패 때만 응답 앞 LOG_TEXT_CHARS자
     def __init__(self, llm: AsyncAnthropic, model: str, timeout_sec: float) -> None:
         self._llm = llm
         self._model = model
@@ -142,7 +142,7 @@ def _elapsed(started: float) -> float:
 def get_report_generator(
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> ReportGenerator | None:
-    # 키 없으면 None : 저장본·데이터 부족 응답은 LLM 없이 되므로 502는 생성이 필요할 때 service에서
+    # 키 없으면 None : 저장본/데이터 부족 응답은 LLM 없이 되므로 502는 생성할 때 service에서 응답
     if not settings.llm_api_key.get_secret_value():
         logger.error("건강분석 리포트 생성 불가: .env.local의 LLM_API_KEY가 비어 있습니다")
         return None

@@ -1,6 +1,6 @@
-"""SCR-AIM-004·012 에이전트 루프 자율성 ① 실패도 결과로 돌려주고 이어 가기 (2026-11-30)
-- READ 필수 칸 없음·쓰기 대상 번호 없음 -> ToolFailed(is_error tool_result), LLM이 한 번 더 고름
-- 새 읽기 결과 없이 같은 도구·같은 인자 실패면 끊음(agent_retry_repeat), 실패도 TOOL_LIMIT에 셈"""
+"""에이전트 루프 : 실패도 결과로 돌려주고 이어 가기
+- READ 필수 칸 없음/쓰기 대상 번호 없음 -> ToolFailed(is_error tool_result), LLM이 한 번 더 고름
+- 새 읽기 결과 없이 같은 도구/같은 인자 실패면 끊음(agent_retry_repeat), 실패도 TOOL_LIMIT에 셈"""
 
 import asyncio
 import re
@@ -28,7 +28,7 @@ def java() -> MessageJava:
 
 
 class RetryAgent(FakeToolAgent):
-    """실제 루프처럼 결과가 ReadMore·ToolFailed일 때 다음 도구를 고르는 가짜"""
+    """실제 루프처럼 결과가 ReadMore/ToolFailed일 때 다음 도구를 고르는 가짜"""
 
     async def answer(
         self, messages, decision, result, max_tokens, today, follow=None

@@ -94,6 +94,6 @@ def test_키가_비면_요약할_때_502를_내고_의존성은_만들어져야_
     # Arrange : 메시지 전송 의존성은 키가 없어도 만들어짐
     summarizer = clients.get_conversation_summarizer(settings(""))
 
-    # Act·Assert
+    # Act/Assert
     with pytest.raises(AppError):
         asyncio.run(summarizer.summarize(None, "대화"))

@@ -1,4 +1,4 @@
-"""SCR-AIM-012 2단계 쓰기 ③ : 배열·파일 칸 확인 카드 (지출 등록·관찰 기록 추가)"""
+"""배열/파일 칸 확인 카드 (지출 등록, 관찰 기록 추가)"""
 
 import copy
 import logging
@@ -34,7 +34,7 @@ def tool_of(raw: dict, name: str) -> dict:
 
 
 def with_nested_codes(raw: dict) -> dict:
-    # 가짜 응답(fake_catalog_json)은 요청 칸에만 코드 값을 넣는다 : 배열 항목 칸에도 넣음
+    # 가짜 응답(fake_catalog_json)은 요청 칸에만 코드 값을 넣음 : 배열 항목 칸에도 넣음
     def fill(params: dict) -> None:
         for param in params.values():
             if param["type"] == "code" and "codes" not in param:
@@ -75,7 +75,7 @@ def entry_of(name: str) -> catalog.CatalogEntry:
     return build(fake_catalog_json()).entries[name]
 
 
-# 카탈로그 : 배열·파일 칸을 읽는다
+# 카탈로그 : 배열/파일 칸 읽기
 
 
 def test_배열과_파일_칸이_있는_도구를_버리지_않고_실어야_한다():
@@ -92,7 +92,7 @@ def test_배열과_파일_칸이_있는_도구를_버리지_않고_실어야_한
 
 
 def test_영수증_저장은_설명이_있어_싣고_중첩_배열까지_읽어야_한다(caplog):
-    # 2026-11-27 receipt-card : skip을 지우고 설명을 둠(영수증 분석 카드를 고칠 때만)
+    # receipt-card : skip을 지우고 설명을 둠(영수증 분석 카드를 고칠 때만)
     with caplog.at_level(logging.INFO, logger="app.chat.catalog"):
         built = build(fake_catalog_json())
     assert "draft_receipt_save" in built.entries
@@ -111,7 +111,7 @@ def test_배열_항목의_코드_칸에_코드_값이_없으면_싣지_않아야
         "draft_receipt_save": catalog.ToolPrompt.model_validate(RECEIPT_PROMPT)
     }
     raw = fake_catalog_json()
-    # 가짜 목록은 영수증 저장의 배열 항목 코드 값을 싣는다(2026-11-27) : 여기선 지운다
+    # 가짜 목록은 영수증 저장의 배열 항목 코드 값을 포함, 여기선 제거
     del tool_of(raw, "draft_receipt_save")["params"]["pets"]["items"]["ckupTypeCd"]["codes"]
     with caplog.at_level(logging.WARNING, logger="app.chat.catalog"):
         built = build(raw, prompts)
@@ -143,7 +143,7 @@ def test_설명이_없는_배열_항목_칸을_가리키면_싣지_않아야_한
     assert "Java에 없는 칸 expnd_amt->lines[].nope" in caplog.text
 
 
-# 카탈로그 : 배열 검사·빈 칸
+# 카탈로그 : 배열 검사/빈 칸
 
 
 def test_배열은_항목_칸마다_Java_규칙으로_검사해야_한다():
@@ -252,7 +252,7 @@ def test_지출_등록_요청은_줄_하나와_입력_방법을_카드에_실어
     assert lines["minItems"] == 1
     assert lines["items"]["idmptDmndId"]["generated"] == "uuid"
     assert action["petChoices"] == []
-    assert len(java.ai_messages(room)) == 1  # 카드 요약 글 (2026-11-13)
+    assert len(java.ai_messages(room)) == 1  # 카드 요약 글
 
 
 def test_지출_등록은_문장_속_반려동물_이름이_하나면_줄의_petSn으로_넣어야_한다(client, java):

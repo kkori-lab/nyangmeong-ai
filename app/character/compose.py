@@ -1,6 +1,5 @@
-"""FN-MYP-011-01·FN-MYP-010-13 : 착장 합성
-
-- 머리 착용 컷을 바탕으로 레이어를 얹는 방식 : `docs/design/pixel-character-engine.md` 5번
+"""[착장 합성]
+- 머리 착용 컷을 바탕으로 레이어를 얹음
 - 외부 호출 없음
 """
 
@@ -18,7 +17,7 @@ from app.character.schemas import CANVAS_SIZE
 
 logger = logging.getLogger(__name__)
 
-# MYPG01 공통코드 : 의상 → 가방 → 목 → 얼굴
+# MYPG01 공통코드, 의상/가방/목/얼굴 순
 LAYER_ORDER = ("MYPC0004", "MYPC0005", "MYPC0003", "MYPC0002")
 
 

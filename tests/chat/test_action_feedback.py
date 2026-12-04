@@ -1,7 +1,7 @@
-"""사람 확인 피드백 2차 (SCR-AIM-012, 2026-11-25 SJM 피드백)
-- 카드·결과 요약의 수치 단위(체중 kg 등, 코드 칸 이름으로)
+"""확인 카드 피드백 보강
+- 카드/결과 요약의 수치 단위(체중 kg 등, 코드 칸 이름으로)
 - 회원이 말한 수를 Java 소수 자리로 반올림했으면 카드 턴 글에 알림
-- 실행 실패(Java 400 칸 오류) 저장 글은 Java 칸 이름·문구 대신 칸 표시 이름으로"""
+- 실행 실패(Java 400 칸 오류) 저장 글은 Java 칸 이름/문구 대신 칸 표시 이름 사용"""
 
 import pytest
 
@@ -63,7 +63,7 @@ def test_말한_수를_반올림했으면_카드_턴_글에_알린다(client, ja
 
 
 def test_반려동물_정보_수정_몸무게에도_kg와_반올림_알림이_붙는다(client, java):
-    # 코드 칸이 없는 수치 칸(petBdwg) : LLM 칸 설명의 단위 "kg 숫자만" (검증 1회차)
+    # 코드 칸이 없는 수치 칸(petBdwg) : LLM 칸 설명의 단위 "kg 숫자만"
     use_agent(client, FakeToolAgent("draft_pet_update", {"pet_bdwg": 4.567}))
     room = room_of(client, java, pet_sn=CHOCO)
 

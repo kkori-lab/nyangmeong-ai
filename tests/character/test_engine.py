@@ -43,7 +43,7 @@ def _photo() -> bytes:
 
 
 class FakeOpenAI:
-    """받은 호출 기록, 정해 둔 시트·눈 답변 반환"""
+    """받은 호출 기록, 정해 둔 시트/눈 답변 반환"""
 
     def __init__(self, sheet: bytes | Exception, eye_answer: str | Exception = "{}") -> None:
         self.sheet = sheet
@@ -148,7 +148,7 @@ def test_defringe_세_겹보다_깊은_마젠타_테두리를_지운다():
     assert result[20:40, 20:40].all()
 
 
-# FN-MYP-010-08 : 입력·프롬프트
+# FN-MYP-010-08 : 입력/프롬프트
 def test_normalize_photo_긴_변을_1024로_줄인_PNG():
     result = Image.open(io.BytesIO(engine.normalize_photo(_photo())))
     assert result.format == "PNG"
@@ -253,7 +253,7 @@ def test_bake_외부_오류는_CharacterApiError():
         _bake(FakeOpenAI(RuntimeError("api down")), _sheet())
 
 
-# 그림 참고 굽기 (설계 9절) : 아이템 그림을 둘째 그림으로
+# 그림 참고 굽기 : 아이템 그림을 둘째 그림으로 전달
 BAG_BY_IMAGE = engine.BakeItem(8, "MYPC0005", None, True)
 BAG_BY_HINT = engine.BakeItem(9, "MYPC0005", "a small red dog backpack")
 
@@ -277,7 +277,7 @@ def test_bake_그림_참고는_시트와_아이템_그림_두_장을_보낸다()
     [(first, sheet, _), (last, reference, mime)] = edit["image"]
     assert (first, last, mime) == ("character.png", "item.png", "image/png")
     assert sheet.getvalue() == _sheet()
-    # 투명 배경은 흰 바탕으로 올려 보낸다
+    # 투명 배경은 흰 바탕으로 올려 보냄
     pixels = Image.open(reference).convert("RGB")
     assert pixels.getpixel((0, 0)) == (255, 255, 255)
     assert pixels.getpixel((32, 32)) == (30, 160, 60)

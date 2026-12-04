@@ -1,7 +1,7 @@
-"""2026-11-27 백엔드 새 도구 41개 싣기 (SCR-AIM-004·011·012 공통)
-- 새 도구가 스냅샷 + 가짜 코드 값으로 모두 실린다
-- 비슷한 도구끼리 "쓰지 않을 때"에 서로 이름을 적는다
-- 숫자 배열 번호 칸(itemSns·hldItemSns·petSns) : 번호마다 이 턴 READ 결과 값만"""
+"""백엔드 새 도구 41개 싣기
+- 새 도구가 스냅샷 + 가짜 코드 값으로 모두 실림
+- 비슷한 도구끼리 "쓰지 않을 때"에 서로 이름을 적음
+- 숫자 배열 번호 칸(itemSns/hldItemSns/petSns) : 번호마다 이 턴 READ 결과 값만 허용"""
 
 import re
 
@@ -48,7 +48,7 @@ ID_LISTS = [
 
 
 def _not_when(name: str) -> str:
-    # "쓰지 않을 때:" 문단(다음 "인자:"·"말하는 법:" 전까지)
+    # "쓰지 않을 때:" 문단(다음 "인자:"/"말하는 법:" 전까지)
     text = catalog.tool_prompts()[name].description
     found = re.search(r"쓰지 않을 때:(.*?)(?:\n    (?:인자|말하는 법):|\Z)", text, re.S)
     assert found is not None, name
@@ -128,7 +128,7 @@ def test_사려는_아이템_빈_목록은_되묻는다():
 
 
 def test_READ_결과의_petSn도_번호로_모은다():
-    # 초대 수락 petSns : 받은 초대 pets의 petSn만
+    # 초대 수락 petSns : 받은 초대 pets의 petSn만 허용
     seen = catalog.seen_ids({"jntBrupInvtnSn": 5, "pets": [{"petSn": 7}, {"petSn": 8}]})
 
     assert seen == {"jntBrupInvtnSn": {5}, "petSn": {7, 8}}

@@ -1,5 +1,5 @@
-"""사진 줄은 고정 글이 아님 (2026-12-03 추가-2 "이 문구 고정 아니지?")
-- 사진 안내·"사진과 함께 …" 줄은 LLM이 자기 말로 씀, 서버는 뜻이 빠졌을 때만 다시 쓰게 함"""
+"""사진 줄은 고정 글이 아님
+- 사진 안내/"사진과 함께 …" 줄은 LLM이 자기 말로 씀, 서버는 뜻이 빠졌을 때만 다시 쓰게 함"""
 
 from app.chat import service
 from tests.chat.test_card_photo_first_turn import profile_card

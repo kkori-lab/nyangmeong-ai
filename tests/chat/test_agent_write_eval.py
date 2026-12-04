@@ -1,5 +1,5 @@
-"""에이전트 ③ 다단계 평가 쓰기 꼴(scripts/tool_eval.py --agent, agent_write_eval.jsonl) : 키 없이
-docs/design/agent.md 7절 : 쓰기 → 읽기, 칸 오류 1번·두 번, 단순 명령(pending 없음),
+"""에이전트 다단계 평가 쓰기 꼴(scripts/tool_eval.py --agent, agent_write_eval.jsonl) : 키 없이
+쓰기 → 읽기, 칸 오류 1번/두 번, 단순 명령(pending 없음),
 만들고 이어 쓰기, 말하지 않은 쓰기 없음"""
 
 import json
@@ -75,6 +75,6 @@ def test_쓰기_꼴_문항의_도구_끝_결과가_맞는_모양이어야_한다
         for result in stop:
             parsed = AgentResult.model_validate({"tool": "draft_schedule", **result})
             assert parsed.status in ActionStatus
-    # pending 기대는 LLM then_more(2026-11-30 자율성 ②) : 가짜 LLM 판정(첫 멈춤 카드 수)과 같아야
+    # pending 기대는 LLM then_more : 가짜 LLM 판정(첫 멈춤 카드 수)과 같아야
     first = len(row["results"][0]) if row["results"] else 1
     assert fake_then_more(row["q"], first) is row["pending"]

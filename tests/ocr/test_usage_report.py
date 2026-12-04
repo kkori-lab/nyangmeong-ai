@@ -27,7 +27,7 @@ def recognize(vision: FakeVision, llm: FakeAnthropic, rec: RecordingUsage):
     return asyncio.run(client.recognize(PNG))
 
 
-# FN-ADM-112-01 : 영수증 OCR(SYSC0016)은 Vision·LLM 호출마다 한 건
+# FN-ADM-112-01 : 영수증 OCR(SYSC0016)은 Vision/LLM 호출마다 한 건
 
 
 def test_성공은_Vision과_LLM_두_건():

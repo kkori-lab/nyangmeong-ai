@@ -9,7 +9,7 @@ from app.ocr.clients import OcrApiError, OcrClient
 from app.ocr.repository import ReceiptRepository, ReceiptStatus
 from app.ocr.schemas import ReceiptAnalyzeResponse, ReceiptOcrResponse
 
-# 요청 출처(AIMG07) : 건강 일지, 가계부(SCR-MYP-031), AI 대화창(SCR-AIM-013)
+# 요청 출처(AIMG07) : 건강 일지, 가계부, AI 대화창
 EXPENSE_SOURCE_CODE = "AIMC0027"
 SOURCE_CODES = frozenset({"AIMC0026", EXPENSE_SOURCE_CODE, "AIMC0031"})
 # 연결 끊김(취소) 확인 간격(초)
@@ -17,17 +17,17 @@ DISCONNECT_POLL_SEC = 0.5
 
 logger = logging.getLogger(__name__)
 
-# FN-AIM-008-06 : 분석 중인 회원. 프로세스 메모리라 워커 1개 전제
+# FN-AIM-008-06 : 분석 중 회원, 워커 1개 전제 (프로세스 메모리)
 _in_progress: set[int] = set()
 
 
 async def recognize_receipt(
     client: OcrClient, image: bytes, timeout_sec: float
 ) -> ReceiptOcrResponse:
-    # FN-AIM-008-06 : 형식·용량 검증은 Java, 여기서는 이미지 판독 가능 여부만
+    # FN-AIM-008-06 : 형식/용량 검증은 Java, 여기서는 이미지 판독 가능 여부만 확인
     if detect_image_type(image) is None:
         raise AppError("FILE_TYPE_NOT_ALLOWED", 400, "이미지 파일로 읽을 수 없습니다.")
-    # FN-AIM-010-01 : 시간 초과·API 오류 구분, 추출 0건은 오류가 아닌 빈 응답
+    # FN-AIM-010-01 : 시간 초과/API 오류 구분, 추출 0건은 오류가 아닌 빈 응답
     try:
         return await asyncio.wait_for(client.recognize(image), timeout=timeout_sec)
     except TimeoutError:
@@ -55,12 +55,12 @@ async def analyze_receipt(
 ) -> ReceiptAnalyzeResponse:
     validate_source(src_cd, pet_sn)
     validate_upload(image, file_name)
-    # FN-AIM-008-06·013-04 : 같은 회원의 중복 요청 차단
+    # FN-AIM-008-06, FN-AIM-013-04 : 같은 회원의 중복 요청 차단
     if mbr_sn in _in_progress:
         raise AppError("OCR_IN_PROGRESS", 409, "이미 분석 중인 영수증이 있습니다.")
     _in_progress.add(mbr_sn)
     try:
-        # FN-AIM-008-09·010-06 : 원본 선저장 (분석 실패에도 원본 유지)
+        # FN-AIM-008-09, FN-AIM-010-06 : 원본 선저장 (분석 실패에도 원본 유지)
         recpt_sn = await repo.save_original(image, file_name, pet_sn, src_cd)
         result = await _recognize(client, repo, recpt_sn, image, timeout_sec, is_disconnected)
         # FN-AIM-010-01 : 추출 0건은 인식 실패 (오류 아닌 빈 응답)
@@ -80,7 +80,7 @@ async def _recognize(
     timeout_sec: float,
     is_disconnected: Callable[[], Awaitable[bool]],
 ) -> ReceiptOcrResponse:
-    # FN-AIM-008-07 : 15초 초과·API 오류는 일시 오류, 연결 끊김(React [취소])은 분석 중단 후 취소
+    # FN-AIM-008-07 : 15초 초과/API 오류는 일시 오류, 연결 끊김(React [취소])은 분석 중단 후 취소
     ocr = asyncio.ensure_future(asyncio.wait_for(client.recognize(image), timeout=timeout_sec))
     watcher = asyncio.ensure_future(_wait_disconnect(is_disconnected))
     try:
@@ -103,7 +103,7 @@ async def _recognize(
 
 
 async def _report_failure(repo: ReceiptRepository, recpt_sn: int, status: ReceiptStatus) -> None:
-    # 실패·취소 보고 실패에도 원래 오류(시간 초과·API 오류·취소) 유지
+    # 실패/취소 보고 실패에도 원래 오류(시간 초과/API 오류/취소) 유지
     try:
         await repo.report_result(recpt_sn, status, None)
     except (AppError, BackendError):

@@ -65,8 +65,8 @@ READ_SYSTEM = (
 
 
 class ClaudePdfClient:
-    # FN-HLT-005-04 : PDF를 document 블록으로 그대로 전송 (텍스트·스캔 PDF 모두)
-    # 로그에는 건수·크기·소요 시간만
+    # FN-HLT-005-04 : PDF를 document 블록으로 그대로 전송 (텍스트/스캔 PDF 모두)
+    # 로그에는 건수/크기/소요 시간만 기록
     # FN-ADM-082-03 : 호출마다 사용량 통지, 검사결과지 아님도 성공
     def __init__(
         self,
@@ -91,7 +91,7 @@ class ClaudePdfClient:
             },
         }
         try:
-            # 대화창용 제한(10초·재시도 1번) 대신 분석 제한 시간 하나만 적용
+            # 대화창용 제한(10초/재시도 1번) 대신 분석 제한 시간 하나만 적용
             llm = self._llm.with_options(timeout=self._timeout_sec, max_retries=0)
             response = await llm.messages.parse(
                 model=self._model,
@@ -142,7 +142,7 @@ def get_lab_result_client(
     settings: Annotated[Settings, Depends(get_settings)],
     usage: Annotated[UsageReporter, Depends(get_usage_reporter)] = NO_USAGE,
 ) -> LabResultClient | None:
-    # 키 없으면 None : 업로드 검증 먼저, 502는 service에서
+    # 키 없으면 None : 업로드 검증 먼저, 502는 service에서 응답
     if not settings.llm_api_key.get_secret_value():
         logger.error("PDF 분석 불가: .env.local의 LLM_API_KEY가 비어 있습니다")
         return None

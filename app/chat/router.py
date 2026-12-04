@@ -74,14 +74,14 @@ async def judge_image_intent(
     repo: Repo,
     titles: Annotated[TitleGenerator, Depends(get_title_generator)],
     cnvrs_cn: Annotated[str | None, Form(alias="cnvrsCn", max_length=MAX_MESSAGE_LENGTH)] = None,
-    # 판단 미사용 : 새 방의 펫 태그, React가 다음 요청(영수증·캐릭터)에 사용
+    # 판단 미사용 : 새 방의 펫 태그, React가 다음 요청(영수증/캐릭터)에 사용
     pet_sn: Annotated[int | None, Form(alias="petSn", ge=1)] = None,
-    # 사진 턴을 저장할 방 : 없으면 방을 만듦 (2026-11-13)
+    # 사진 턴을 저장할 방 : 없으면 방을 만듦
     room_sn: Annotated[int | None, Form(alias="aiCnvrsRoomSn", ge=1)] = None,
 ) -> JSONResponse:
     # 10MB + 1바이트까지만 읽기 : 초과 판정용
     image = await file.read(MAX_IMAGE_BYTES + 1)
-    # 형식·크기 400은 판단 전에 끝남 : 저장 없음
+    # 형식/크기 400은 판단 전에 끝남 : 저장 없음
     judgement = await service.judge_image_intent(judge, image, file.filename or "", cnvrs_cn)
     result = await service.save_image_turn(
         repo,
@@ -134,7 +134,7 @@ async def delete_conversation(
     return response.success()
 
 
-# LLM(도구 고르기·답변) 전에 인증 확인 : 로그인하지 않은 요청이 LLM을 부르지 않게
+# LLM(도구 고르기/답변) 전에 인증 확인 : 로그인하지 않은 요청이 LLM을 부르지 않게
 @router.post("/{aiCnvrsRoomSn}/messages", dependencies=[Depends(require_member)])
 async def send_message(
     body: MessageSendRequest,
@@ -150,7 +150,7 @@ async def send_message(
     summarizer: Annotated[ConversationSummarizer, Depends(get_conversation_summarizer)],
     room_sn: Annotated[int, Path(alias="aiCnvrsRoomSn")],
 ) -> StreamingResponse:
-    # 스트림 시작 전 오류(400·401·403·404·502)는 다른 API와 같은 JSON 응답
+    # 스트림 시작 전 오류는 다른 API와 같은 JSON 응답
     turn = await service.prepare_turn(
         repo, room_sn, body.cnvrs_cn, body.draft, body.action, body.actions
     )
@@ -173,8 +173,8 @@ async def send_message(
     return StreamingResponse(_sse(events), media_type="text/event-stream")
 
 
-# 에이전트 ③ (docs/design/agent.md 2·4·5절, 2026-11-26) : 카드로 멈춘 루프를 실행 결과로 이어 감
-# 응답은 /messages와 같은 SSE. 토큰·방 오류는 스트림 시작 전 JSON(400·404). LLM 전에 인증 확인
+# 카드로 멈춘 루프를 실행 결과로 이어 감
+# 응답은 /messages와 같은 SSE, 토큰/방 오류는 스트림 시작 전 JSON
 @router.post("/{aiCnvrsRoomSn}/agent-continue", dependencies=[Depends(require_member)])
 async def continue_agent(
     body: AgentContinueRequest,
@@ -205,7 +205,7 @@ async def save_register_result(
     repo: Repo,
     room_sn: Annotated[int, Path(alias="aiCnvrsRoomSn")],
 ) -> JSONResponse:
-    # FN-AIM-012-11·16 : 등록 카드의 결과(등록됨·취소됨) 텍스트 요약 저장
+    # FN-AIM-012-11, FN-AIM-012-16 : 등록 카드 결과(등록됨/취소됨) 텍스트 요약 저장
     result = await service.save_register_result(repo, room_sn, body)
     return response.success(result.model_dump(by_alias=True), http_code=201)
 
@@ -218,8 +218,8 @@ async def save_action_result(
     contexts: Annotated[RegisterContextRepository, Depends(get_register_context_repository)],
     room_sn: Annotated[int, Path(alias="aiCnvrsRoomSn")],
 ) -> JSONResponse:
-    # 2단계 쓰기 : 확인 카드의 결과(완료·취소·실패) 텍스트 요약 저장
-    # 검사 수치 저장은 반려동물·검진기록을 읽어 글에 붙인다(읽기 실패면 빼고 저장)
+    # 2단계 쓰기 : 확인 카드 결과(완료/취소/실패) 텍스트 요약 저장
+    # 검사 수치 저장은 반려동물, 검진기록을 읽어 글에 붙임 (읽기 실패면 빼고 저장)
     result = await service.save_action_result(repo, reader, contexts, room_sn, body)
     return response.success(result.model_dump(by_alias=True), http_code=201)
 
@@ -231,12 +231,12 @@ async def save_receipt_result(
     repo: Repo,
     room_sn: Annotated[int, Path(alias="aiCnvrsRoomSn")],
 ) -> JSONResponse:
-    # FN-AIM-013-02·09 : 영수증 분석 후 함께 보낸 텍스트·결과 요약 저장
+    # FN-AIM-013-02, FN-AIM-013-09 : 영수증 분석 뒤 함께 보낸 텍스트, 결과 요약 저장
     saved = await service.save_receipt_result(repo, room_sn, body)
     return response.success([m.model_dump(by_alias=True) for m in saved], http_code=201)
 
 
-# 영수증 분석 뒤 (SCR-AIM-013, 2026-11-27) : 결과 요약 저장 + 영수증 저장 확인 카드
+# 영수증 분석 뒤 결과 요약 저장, 영수증 저장 확인 카드
 @router.post("/{aiCnvrsRoomSn}/receipt-card", dependencies=[Depends(require_member)])
 async def save_receipt_card(
     body: ReceiptCardRequest,
@@ -246,12 +246,12 @@ async def save_receipt_card(
     agent: Annotated[ToolAgent, Depends(get_tool_agent)],
     room_sn: Annotated[int, Path(alias="aiCnvrsRoomSn")],
 ) -> JSONResponse:
-    # 추가-1(2026-11-30) : 카드가 있으면 머리 줄 뒤 글은 LLM이 다시 씀(실패면 고정 글)
+    # 카드가 있으면 머리 줄 뒤 글은 LLM이 다시 씀 (실패면 고정 글)
     result = await service.save_receipt_card(repo, contexts, checker, room_sn, body, agent)
     return response.success(result.model_dump(by_alias=True, mode="json"), http_code=201)
 
 
-# 가계부 영수증 분석 뒤 (SCR-AIM-013, 2026-11-27) : 결과 요약 저장 + 지출 등록 확인 카드
+# 가계부 영수증 분석 뒤 결과 요약 저장, 지출 등록 확인 카드
 @router.post("/{aiCnvrsRoomSn}/expense-card", dependencies=[Depends(require_member)])
 async def save_expense_card(
     body: ExpenseCardRequest,
@@ -264,7 +264,7 @@ async def save_expense_card(
     return response.success(result.model_dump(by_alias=True, mode="json"), http_code=201)
 
 
-# 검사결과지 PDF 분석 뒤 (SCR-AIM-013, 2026-11-23) : 결과 요약 저장 + 검사 수치 저장 확인 카드
+# 검사결과지 PDF 분석 뒤 결과 요약 저장, 검사 수치 저장 확인 카드
 @router.post("/{aiCnvrsRoomSn}/checkup-card", dependencies=[Depends(require_member)])
 async def save_checkup_card(
     body: CheckupCardRequest,
@@ -278,7 +278,7 @@ async def save_checkup_card(
     return response.success(result.model_dump(by_alias=True, mode="json"), http_code=201)
 
 
-# 피부·눈 분석 뒤 (SCR-AIM-013, 2026-11-24) : 결과 요약 저장 + 지속 관찰 항목 확인 카드
+# 피부/눈 분석 뒤 결과 요약 저장, 지속 관찰 항목 확인 카드
 @router.post("/{aiCnvrsRoomSn}/lesion-card", dependencies=[Depends(require_member)])
 async def save_lesion_card(
     body: LesionCardRequest,

@@ -1,4 +1,4 @@
-"""건강 수치 소수 자리수(2026-11-11) : 확인 카드 decimal 칸을 Java @Digits 자리수로 반올림"""
+"""건강 수치 소수 자리수 : 확인 카드 decimal 칸을 Java @Digits 자리수로 반올림"""
 
 from datetime import datetime
 

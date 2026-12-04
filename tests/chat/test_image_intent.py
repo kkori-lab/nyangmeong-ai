@@ -37,7 +37,7 @@ class FakeImageIntentJudge:
 
 @pytest.fixture
 def java() -> MessageJava:
-    # 2026-11-13 : 판단 뒤 사진 턴을 대화방에 저장(방 생성·메시지 추가)
+    # 판단 뒤 사진 턴을 대화방에 저장(방 생성/메시지 추가)
     return MessageJava()
 
 
@@ -54,7 +54,7 @@ def post(client: TestClient, data: dict | None = None, file=None, headers=AJAX):
     return client.post(URL, data=data or {}, files=files, headers=headers)
 
 
-# 성공·응답 모양
+# 성공/응답 모양
 @pytest.mark.parametrize("kind", list(ImageIntentKind))
 def test_image_intent_판단_결과를_그대로_돌려줌(client, judge, kind):
     judge.kind = kind
@@ -94,7 +94,7 @@ def test_image_intent_판단_실패는_ASK(client, judge):
     assert res.json()["data"]["kind"] == "ASK"
 
 
-# 인증·검증 실패는 판단기 미호출
+# 인증/검증 실패는 판단기 미호출
 def test_image_intent_쿠키_없음_401(client, judge):
     client.cookies.clear()
     res = post(client)
@@ -112,7 +112,7 @@ def test_image_intent_X_Requested_With_없음_403(client, judge):
 @pytest.mark.parametrize(
     ("file", "code"),
     [
-        # PDF는 받지만(2026-11-23) 확장자와 실제 형식이 같아야 한다
+        # PDF는 받지만 확장자와 실제 형식이 같아야 함
         (("r.jpg", b"%PDF-1.7 0000", "image/jpeg"), "FILE_TYPE_NOT_ALLOWED"),
         (("r.pdf", image_bytes("PNG"), "application/pdf"), "FILE_TYPE_NOT_ALLOWED"),
         (
@@ -136,7 +136,7 @@ def test_image_intent_파일_검증_400(client, judge, file, code):
 
 @pytest.mark.parametrize("name", ["result.pdf", "RESULT.PDF"])
 def test_image_intent_PDF는_판단_LLM_없이_CHECKUP_PDF(client, judge, name):
-    # 대화창 PDF 첨부 (2026-11-23) : 검사결과지 분석으로. 글과 무관
+    # 대화창 PDF 첨부 : 검사결과지 분석으로. 글과 무관
     res = post(client, {"cnvrsCn": "캐릭터 만들어줘"}, (name, b"%PDF-1.7 0000", "application/pdf"))
     assert res.status_code == 200
     assert res.json()["data"]["kind"] == "CHECKUP_PDF"
@@ -211,7 +211,7 @@ def test_image_intent_얼굴이나_몸이_안_보이면_캐릭터_글이어도_A
     [
         (ImageIntentKind.ASK, True, True),
         (ImageIntentKind.ASK, False, False),
-        # ASK가 아니면 표시를 버린다
+        # ASK가 아니면 표시를 버림
         (ImageIntentKind.CHARACTER, True, False),
     ],
 )

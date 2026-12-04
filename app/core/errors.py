@@ -29,7 +29,7 @@ def register_error_handlers(app: FastAPI) -> None:
 
 
 def _hide_internal_path(body: bytes, path: str) -> bytes:
-    """Java 오류 본문의 path(/internal/...)를 React가 부른 경로로 바꾼다. path가 없으면 그대로"""
+    """Java 오류 본문의 path(/internal/...)를 React가 부른 경로로 바꿈. path가 없으면 그대로"""
     try:
         data = json.loads(body)
     except ValueError:

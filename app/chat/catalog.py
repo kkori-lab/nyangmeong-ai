@@ -1,9 +1,8 @@
-"""AI 매니저 도구 목록(docs/design/tool-catalog.md 4절)
-
-- Java 도구 목록(GET /internal/ai/tools) = 경로·칸·필수·조건부 규칙·공통코드 값
-- data/tool_prompts.yaml = LLM 설명·예문·hook
-- 둘을 도구 이름으로 합쳐 검증 모델과 Anthropic 도구 정의를 만든다
-- Java 실패면 data/tools.snapshot.json(코드 값 없음)으로 뜨고, 코드 칸이 있는 도구는 싣지 않는다
+"""[AI 매니저 도구 목록]
+- Java 도구 목록(GET /internal/ai/tools) : 경로, 칸, 필수, 조건부 규칙, 공통코드 값
+- data/tool_prompts.yaml : LLM 설명, 예문, hook
+- 둘을 도구 이름으로 합쳐 검증 모델과 Anthropic 도구 정의를 만듦
+- Java 실패면 data/tools.snapshot.json(코드 값 없음)으로 뜨고, 코드 칸이 있는 도구는 싣지 않음
 """
 
 import asyncio
@@ -37,7 +36,7 @@ logger = logging.getLogger(__name__)
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 CATALOG_PATH = "/internal/ai/tools"
-# 도구 목록만 Java 공통 3초보다 길게 : 재시작 직후 첫 호출 17.7초(2026-11-09 배포 서버)
+# 도구 목록만 Java 공통 3초보다 길게 : 재시작 직후 첫 호출 17.7초 (배포 서버 실측)
 CATALOG_TIMEOUT_SEC = 20.0
 # 기동 때 실패하면 뒤에서 다시 받기 : 30초 간격 10번(약 5분)
 RETRY_INTERVAL_SEC = 30.0
@@ -46,12 +45,12 @@ PET_SN = "petSn"
 PET_SNS = "petSns"
 HR_INPUT = "hrInptYn"
 YEAR_MONTH = "yearMonth"
-# CatalogTool.response : 파일 응답 도구 (2026-12-01)
+# CatalogTool.response : 파일 응답 도구
 RESPONSE_FILE = "file"
 _YEAR_MONTH = re.compile(r"\d{4}-(0[1-9]|1[0-2])")
 
 
-# Java 응답(설계 3-2절). 외부 입력이라 모양을 검증한다
+# Java 응답, 외부 입력이라 모양 검증
 
 
 class CatalogCode(BaseModel):
@@ -77,7 +76,7 @@ FILE = "file"
 
 
 class CatalogItemParam(BaseModel):
-    """칸 규칙 : 배열 항목 칸(in 없음)과 요청 칸(CatalogParam)이 같이 쓴다"""
+    """칸 규칙 : 배열 항목 칸(in 없음)과 요청 칸(CatalogParam)이 같이 씀"""
 
     model_config = ConfigDict(populate_by_name=True)
 
@@ -86,22 +85,22 @@ class CatalogItemParam(BaseModel):
     group: str | None = None
     codes: list[CatalogCode] | None = None
     max_length: int | None = Field(None, alias="maxLength")
-    # @Min·@Max (숫자 칸)
+    # @Min/@Max (숫자 칸)
     min_value: int | None = Field(None, alias="min")
     max_value: int | None = Field(None, alias="max")
     # @Positive (숫자 칸), @Pattern (글자 칸)
     positive: bool | None = None
     pattern: str | None = None
-    # @Digits(fraction) (decimal 칸) : 카드 input을 이 자리수로 반올림. 카드 params에는 싣지 않는다
+    # @Digits(fraction) decimal 칸 : 카드 input을 이 자리수로 반올림, 카드 params에는 안 실음
     scale: int | None = Field(None, exclude=True)
-    # 배열 칸 : 항목 칸 규칙(중첩 배열 포함)·최소 항목 수
+    # 배열 칸 : 항목 칸 규칙(중첩 배열 포함)과 최소 항목 수
     items: dict[str, "CatalogItemParam"] | None = None
     min_items: int | None = Field(None, alias="minItems")
-    # 숫자 배열 칸(List<Long>, 2026-11-27) : 항목 타입. items 대신 이것만 온다
+    # 숫자 배열 칸(List<Long>) : 항목 타입, items 대신 이것만 옴
     item_type: str | None = Field(None, alias="itemType")
-    # "uuid" : React가 [확인] 때 카드 하나에 한 번 만든다(Python은 채우지 않고 필수로 세지 않음)
+    # "uuid" : React가 [확인] 때 카드 하나에 한 번 만듦 (Python은 안 채우고 필수로 안 셈)
     generated: str | None = None
-    # 값 목록(Java enum 상수 이름, 선언 순서, 2026-11-27) : string 칸이면 그중 하나,
+    # 값 목록(Java enum 상수 이름, 선언 순서) : string 칸이면 그중 하나,
     # array + itemType string 칸이면 그중 여럿. 카드 params에 그대로 싣는다
     values: list[str] | None = None
 
@@ -138,7 +137,7 @@ class CatalogTool(BaseModel):
     call: CatalogCall
     params: dict[str, CatalogParam]
     rules: list[CatalogRule] = []
-    # 응답 종류 : 파일(사진 등 바이트)을 돌려주는 도구만 "file", 그 밖(JSON)은 None (2026-12-01)
+    # 응답 종류 : 파일(사진 등 바이트)을 돌려주는 도구만 "file", 그 밖(JSON)은 None
     response: str | None = None
 
 
@@ -161,30 +160,30 @@ class PromptParam(BaseModel):
 
 class ToolPrompt(BaseModel):
     builtin: bool = False
-    # 도구 표시 이름 : 확인 카드 제목·결과 요약 글
+    # 도구 표시 이름 : 확인 카드 제목, 결과 요약 글
     label: str | None = None
     # 수정 도구 : 바꿀 대상을 찾지 못했을 때 안내 글의 대상 이름
     target: str | None = None
-    # skip 항목은 설명 없이 이유만
+    # skip 항목은 설명 없이 이유만 기록
     description: str = ""
     hooks: list[str] = []
     params: dict[str, PromptParam] = {}
-    # Java 칸 -> 늘 넣는 값(지출 등록의 입력 방법 등). 불러올 때 Java 규칙으로 검사
+    # Java 칸의 늘 넣는 값(지출 등록의 입력 방법 등), 불러올 때 Java 규칙으로 검사
     fixed: dict[str, str | int | bool] = {}
-    # READ : 답변의 연관 바로가기 화면 ID(FN-AIM-002-04, 매핑표의 라우팅 가능 행으로 찾음)
+    # FN-AIM-002-04 : READ 답변의 연관 바로가기 화면 ID, 매핑표의 라우팅 가능 행으로 찾음
     screen: str | None = None
-    # READ : 답변 끝에 의료 고지(FN-AIM-002-03 건강 관련 응답). 기록만 읽어 주는 READ는 False
+    # FN-AIM-002-03 : READ 답변 끝에 의료 고지(건강 관련 응답), 기록만 읽어 주는 READ는 False
     notice: bool = False
-    # 일부러 싣지 않는 Java 도구 : 이유만 둔다. 경고 대신 info 로그(2026-11-11)
+    # 일부러 싣지 않는 Java 도구 : 이유만 둠, 경고 대신 info 로그
     skip: str | None = None
-    # READ : 결과(data 객체의 맨 위 칸)에서 LLM에 넘기지 않을 Java 칸(2026-11-18, 통계 days)
+    # READ : 결과(data 객체의 맨 위 칸)에서 LLM에 넘기지 않을 Java 칸 (예: 통계 days)
     result_drop: list[str] = []
-    # READ : fromYmd·toYmd가 둘 다 비면 오늘 포함 최근 N일(2026-11-19, 일지가 6000자에서 잘림)
+    # READ : fromYmd/toYmd가 둘 다 비면 오늘 포함 최근 N일 (일지가 6000자에서 잘림)
     default_days: int | None = None
-    # 삭제 카드 : 대상 글(targetText)에 쓸 READ 결과 행의 Java 칸 (2026-11-25)
+    # 삭제 카드 : 대상 글(targetText)에 쓸 READ 결과 행의 Java 칸
     # "칸:단위"는 값 뒤 단위, "번호칸>칸"은 그 번호의 다른 READ 행에서 칸을 읽음
     target_fields: list[str] = []
-    # CARD : 확인 문구 동사(지정·구매·수락·거절·종료·진행). 없으면 HTTP 메서드로 (2026-11-27)
+    # CARD : 확인 문구 동사(지정/구매/수락/거절/종료/진행), 없으면 HTTP 메서드 사용
     verb: str | None = None
 
     @model_validator(mode="after")
@@ -194,7 +193,7 @@ class ToolPrompt(BaseModel):
         return self
 
 
-# hook(설계 4-4절) : 이름 -> 만드는 Java 칸. 반려동물·같은 이름 경고는 지금 service.py 흐름이 처리
+# hook : 이름별 만드는 Java 칸 (반려동물, 같은 이름 경고는 service.py 흐름)
 
 
 @dataclass(frozen=True)
@@ -203,8 +202,8 @@ class Hook:
     roles: frozenset[str] = frozenset()
 
 
-# 문장에 나온 반려동물 이름 (2026-11-26 추가-2) : 반려동물 hook이 있는 도구에 Python이 덧붙이는 칸
-# 목록에 없는 이름이면 카드·READ 없이 안내. Java 칸이 아니라 to_java에서 빠진다
+# 문장에 나온 반려동물 이름 : 반려동물 hook이 있는 도구에 Python이 덧붙이는 칸
+# 목록에 없는 이름이면 카드/READ 없이 안내, Java 칸이 아니라 to_java에서 빠짐
 PET_NAME = "pet_name"
 PET_NAME_DESCRIPTION = (
     "회원이 이 문장에 직접 쓴 반려동물 이름 그대로(여럿이면 쉼표로). "
@@ -214,7 +213,7 @@ PET_HOOKS = frozenset({"pet", "pet_filter", "pet_list", "line_pet", "pet_optiona
 
 
 def said_pet_names(values: dict) -> list[str]:
-    """pet_name 칸 값 -> 이름 목록(쉼표·'랑'·'와'·'과' 앞뒤 공백 정리, 빈 값 뺌)"""
+    """pet_name 칸 값을 이름 목록으로 (쉼표, '랑', '와', '과' 앞뒤 공백 정리, 빈 값 뺌)"""
     raw = values.get(PET_NAME)
     if not isinstance(raw, str):
         return []
@@ -224,7 +223,7 @@ def said_pet_names(values: dict) -> list[str]:
 
 HOOKS: dict[str, Hook] = {
     "pet": Hook(makes=frozenset({"petSn"})),
-    # 도구의 datetime 칸(schdlDt·rcdDt)을 만듦. hrInptYn이 있는 도구만 시간 입력 여부도
+    # 도구의 datetime 칸(schdlDt, rcdDt)을 만듦, hrInptYn이 있는 도구만 시간 입력 여부도 포함
     "date": Hook(
         makes=frozenset({"schdlDt", HR_INPUT, "rcdDt", "obsrvDt"}), roles=frozenset({"ymd", "tm"})
     ),
@@ -233,14 +232,14 @@ HOOKS: dict[str, Hook] = {
     "pet_filter": Hook(),
     # 여러 아이 READ(list_my_care_schedules) : pet과 같은 규칙으로 고른 번호들을 쉼표로, 모두면 비움
     "pet_list": Hook(makes=frozenset({"petSns"})),
-    # 배열 줄의 petSn(지출 등록 lines[0].petSn) : 문장 속 이름이 하나면 그 번호, 아니면 비움(공용)
+    # 배열 줄의 petSn : 문장 속 이름이 하나면 그 번호, 아니면 비움 (지출 등록 lines[0].petSn, 공용)
     "line_pet": Hook(),
-    # 고르지 않아도 되는 카드 petSn(지출 조건 삭제, 2026-11-27) : 문장 속 이름이 하나면 그 번호,
-    # 아니면 비움(모든 아이). 이름 칩으로 되묻지 않는다
+    # 고르지 않아도 되는 카드 petSn(지출 조건 삭제) : 문장 속 이름이 하나면 그 번호,
+    # 아니면 비움(모든 아이), 이름 칩으로 되묻지 않음
     "pet_optional": Hook(),
 }
 
-# LLM 칸 타입 : 날짜·시간은 글자로 받아 다시 검증
+# LLM 칸 타입 : 날짜/시간은 글자로 받아 다시 검증
 _PY_TYPES: dict[str, type] = {
     "string": str,
     "code": str,
@@ -256,7 +255,7 @@ _PY_TYPES: dict[str, type] = {
 
 @dataclass(frozen=True)
 class CatalogEntry:
-    """합친 도구 하나 : Java 사실 + LLM 설명 + 검증 모델"""
+    """합친 도구 하나 : Java 사실, LLM 설명, 검증 모델"""
 
     name: str
     kind: str
@@ -268,10 +267,10 @@ class CatalogEntry:
     hooks: tuple[str, ...]
     model: type[BaseModel]
     definition: dict
-    # LLM 칸 -> Java 칸, LLM 칸 -> hook 역할("date:ymd")
+    # LLM 칸별 Java 칸, LLM 칸별 hook 역할("date:ymd")
     to_java_name: dict[str, str]
     hook_roles: dict[str, str]
-    # LLM 칸 -> 허용 코드, LLM 칸 -> (min, max)
+    # LLM 칸별 허용 코드, LLM 칸별 (min, max)
     codes: dict[str, frozenset[str]]
     bounds: dict[str, tuple[int | None, int | None]] = field(default_factory=dict)
     target: str | None = None
@@ -282,7 +281,7 @@ class CatalogEntry:
     default_days: int | None = None
     target_fields: tuple[str, ...] = ()
     verb: str | None = None
-    # LLM 칸 -> 값 목록 칸(array + values)의 고를 수 있는 값(선언 순서)
+    # LLM 칸별 값 목록 칸(array + values)의 고를 수 있는 값(선언 순서)
     value_lists: dict[str, tuple[str, ...]] = field(default_factory=dict)
     # Java 응답 종류(CatalogTool.response) : "file"이면 READ 결과가 JSON이 아니라 파일
     response: str | None = None
@@ -312,7 +311,7 @@ def build(
     source: Literal["java", "snapshot"] = "java",
     prompts: dict[str, ToolPrompt] | None = None,
 ) -> Catalog:
-    # 4-2절 3·4번 : 이름으로 합치고 한쪽에만 있으면 싣지 않는다
+    # 이름으로 합치고 한쪽에만 있으면 싣지 않음
     prompts = tool_prompts() if prompts is None else prompts
     entries: dict[str, CatalogEntry] = {}
     java_names = {tool.name for tool in response.tools}
@@ -342,7 +341,7 @@ ITEM_MARK = "[]."
 
 
 def _java_param(params: dict[str, CatalogParam], java: str) -> CatalogItemParam | None:
-    """설명의 java 칸 -> Java 칸 규칙. "lines[].expndAmt"는 배열 lines 항목의 expndAmt"""
+    """설명의 java 칸으로 Java 칸 규칙 찾기. "lines[].expndAmt"는 배열 lines 항목의 expndAmt"""
     array, mark, item = java.partition(ITEM_MARK)
     if not mark:
         return params.get(java)
@@ -372,7 +371,7 @@ def _problem(tool: CatalogTool, prompt: ToolPrompt, source: str) -> str | None:
         if param.type not in _PY_TYPES and param.type not in (ARRAY, FILE):
             return f"지원하지 않는 칸 타입 {param.type}"
         if param.type == "code" and not param.codes:
-            # 4-2절 1번 : 스냅샷(코드 값 없음)이면 코드 칸 도구는 싣지 않는다
+            # 스냅샷(코드 값 없음)이면 코드 칸 도구는 싣지 않음
             return "공통코드 값 없음" if source == "snapshot" else f"코드 값 없음 {param.group}"
     for name, value in prompt.fixed.items():
         param = tool.params.get(name)
@@ -393,7 +392,7 @@ def _problem(tool: CatalogTool, prompt: ToolPrompt, source: str) -> str | None:
             made |= HOOKS[hook_name].makes
     for hook_name in prompt.hooks:
         made |= HOOKS[hook_name].makes
-    # 파일 칸은 React 카드에서 첨부, generated 칸은 React가 만든다
+    # 파일 칸은 React 카드에서 첨부, generated 칸은 React가 만듦
     uncovered = [
         name
         for name, param in tool.params.items()
@@ -404,11 +403,11 @@ def _problem(tool: CatalogTool, prompt: ToolPrompt, source: str) -> str | None:
     return None
 
 
-# 쓰기 도구 판정 칸 (2026-11-30 자율성 ②) : Python 전용(to_java_name에 없어 Java로 안 감)
-# 뜻은 짧게, 규칙은 clients.TOOL_RULES "쓰기 실행" 한 곳. tools.parse가 꺼내 ToolCall에 둔다
+# 쓰기 도구 판정 칸 : Python 전용(to_java_name에 없어 Java로 안 감)
+# 뜻은 짧게, 규칙은 clients.TOOL_RULES "쓰기 실행" 한 곳, tools.parse가 꺼내 ToolCall에 둠
 RUN_NOW = "run_now"
 THEN_MORE = "then_more"
-# 칸 설명은 짧게 : 쓰기 도구가 많아 도구 목록 토큰이 칸 수만큼 늘어남(2026-11-30 측정 +8%)
+# 칸 설명은 짧게 : 쓰기 도구가 많아 도구 목록 토큰이 칸 수만큼 늘어남
 WRITE_FLAGS = {
     RUN_NOW: "바로 실행('쓰기 실행' 규칙)",
     THEN_MORE: "뒤에 남은 일('쓰기 실행' 규칙)",
@@ -433,7 +432,7 @@ def _entry(tool: CatalogTool, prompt: ToolPrompt) -> CatalogEntry:
     for name, param in prompt.params.items():
         java = _java_param(tool.params, param.java) if param.java else None
         py_type = _py_type(java) if java else str
-        # 4-2절 4번 : 필수 판단은 Python이 Java 규칙으로, LLM에는 required를 주지 않는다
+        # 필수 판단은 Python이 Java 규칙으로, LLM에는 required를 안 줌
         fields[name] = (py_type | None, Field(None, description=param.description))
         if param.java:
             to_java_name[name] = param.java
@@ -489,9 +488,9 @@ def _entry(tool: CatalogTool, prompt: ToolPrompt) -> CatalogEntry:
 
 
 def drop_result_fields(entry: CatalogEntry, data: object) -> object:
-    # READ 결과에서 답에 안 쓰는 큰 칸을 빼고 LLM에 넘김. 없는 칸은 무시
-    # 목록(data가 행 배열)이면 행마다 뺌(2026-11-27 케어 항목 14개가 6000자에서 잘림)
-    # 번호 검사(seen)·대상 행(rows)은 빼기 전 결과로 만든다
+    # READ 결과에서 답에 안 쓰는 큰 칸을 빼고 LLM에 넘김, 없는 칸은 무시
+    # 목록(data가 행 배열)이면 행마다 뺌 (케어 항목 14개가 6000자에서 잘림)
+    # 번호 검사(seen)/대상 행(rows)은 빼기 전 결과로 만듦
     if not entry.result_drop:
         return data
     if isinstance(data, list):
@@ -528,8 +527,8 @@ def _schema(
     bounds: dict[str, tuple[int | None, int | None]],
     value_lists: dict[str, tuple[str, ...]] | None = None,
 ) -> dict:
-    # 설명은 description 칸에만 : 스키마 안 제목·기본값 제거
-    # 코드 칸은 enum + 코드 이름, 숫자 칸은 minimum·maximum
+    # 설명은 description 칸에만 : 스키마 안 제목/기본값 제거
+    # 코드 칸은 enum + 코드 이름, 숫자 칸은 minimum/maximum
     schema = model.model_json_schema()
     schema.pop("title", None)
     schema.pop("description", None)
@@ -564,11 +563,8 @@ def builtin_param_description(name: str, param: str) -> str:
     return tool_prompts()[name].params[param].description
 
 
-# 한 턴(설계 4-3절)
-
-
 def clean_codes(entry: CatalogEntry, args: BaseModel) -> BaseModel:
-    # Java 목록에 없는 코드 값과 min·max 밖 숫자는 비운다(틀린 칸만 비움 -> 되물음)
+    # Java 목록에 없는 코드 값과 min/max 밖 숫자는 비움 (틀린 칸만 비워 되물음)
     wrong = {
         name: None
         for name, allowed in entry.codes.items()
@@ -591,13 +587,13 @@ def clean_codes(entry: CatalogEntry, args: BaseModel) -> BaseModel:
 
 
 def _known_values(allowed: Sequence[str], value: list) -> list[str]:
-    # 목록 안 값만, 중복 없이 선언 순서로
+    # 목록 안 값만 남기고 중복 없이 선언 순서 유지
     given = set(item for item in value if isinstance(item, str))
     return [item for item in allowed if item in given]
 
 
 def to_java(entry: CatalogEntry, values: dict, now: datetime | None = None) -> dict:
-    """LLM 칸 값 -> Java 요청 칸 값 (date hook이 날짜·시간을 도구의 datetime 칸으로 합침)"""
+    """LLM 칸 값을 Java 요청 칸 값으로 변환 (date hook이 날짜/시간을 도구의 datetime 칸으로 합침)"""
     names, hooks = entry.to_java_name, entry.hook_roles
     java: dict = {}
     for name, value in values.items():
@@ -616,8 +612,9 @@ def to_java(entry: CatalogEntry, values: dict, now: datetime | None = None) -> d
 
 
 def fill_now(entry: CatalogEntry, values: dict, now: datetime) -> dict:
-    """'방금·지금·아까' 문장 : date hook의 날짜가 비면 오늘, 날짜가 오늘이고 시각이 비면 지금
-    - 말한 시각("아까 3시에")·다른 날짜는 LLM 값 그대로"""
+    """'방금/지금/아까' 문장 : date hook의 날짜가 비면 오늘, 날짜가 오늘이고 시각이 비면 지금
+    - 말한 시각("아까 3시에")과 다른 날짜는 LLM 값 그대로
+    """
     if "date" not in entry.hooks:
         return values
     roles = entry.hook_roles
@@ -635,11 +632,11 @@ def fill_now(entry: CatalogEntry, values: dict, now: datetime) -> dict:
 
 
 def fill_date(entry: CatalogEntry, values: dict, said: list[date], today: date) -> dict:
-    """LLM이 date hook 날짜를 비웠을 때 서버가 채운다 (2026-11-23, '오늘 음수량 50ml'에 날짜 빔 3/4)
-    - 문장의 날짜 말이 하나면 그 날짜. 여럿이면 어느 카드 것인지 몰라 빈 칸(되물음)
-    - 날짜 말이 없으면 새 등록 기록 도구(시간 입력 칸·경로 번호 칸 없음)만 오늘.
-      일정 등록·수정 카드는 빈 칸 그대로
-    - LLM이 준 날짜는 덮지 않는다"""
+    """LLM이 date hook 날짜를 비웠을 때 서버가 채움 ('오늘 음수량 50ml'에 날짜 빔 3/4)
+    - 문장의 날짜 말이 하나면 그 날짜, 여럿이면 어느 카드 것인지 몰라 빈 칸(되물음)
+    - 날짜 말이 없으면 새 등록 기록 도구만 오늘, 일정 등록/수정 카드는 빈 칸 그대로
+    - LLM이 준 날짜는 덮지 않음
+    """
     if "date" not in entry.hooks:
         return values
     ymd = next((n for n, r in entry.hook_roles.items() if r == "date:ymd"), None)
@@ -664,7 +661,7 @@ def _compose_datetime(entry: CatalogEntry, ymd, tm, now: datetime | None) -> dic
         moment = datetime.combine(day, clock or time(0, 0))
         return {target: moment.isoformat(), HR_INPUT: clock is not None}
     if clock is None:
-        # 2026-11-06 결정 : 날짜만이면 오늘은 지금 시각(KST), 다른 날은 빈 칸(되물음)
+        # 날짜만이면 오늘은 지금 시각(KST), 다른 날은 빈 칸(되물음)
         if now is None or day != now.date():
             return {}
         clock = now.time().replace(second=0, microsecond=0)
@@ -672,12 +669,12 @@ def _compose_datetime(entry: CatalogEntry, ymd, tm, now: datetime | None) -> dic
 
 
 def is_id_list(param: CatalogItemParam) -> bool:
-    # 숫자 배열 칸(itemSns·petSns 등) : 번호 목록. LLM 칸 하나로 잇고 번호마다 이 턴 READ 값만
+    # 숫자 배열 칸(itemSns, petSns 등) : 번호 목록, LLM 칸 하나로 잇고 번호마다 이 턴 READ 값만 허용
     return param.type == ARRAY and param.item_type in ("long", "int") and not param.items
 
 
 def is_value_list(param: CatalogItemParam) -> bool:
-    # 값 목록 칸(List<enum>, 2026-11-27 알림 사전 시점 leadTimes) : 값마다 values 안의 것만
+    # 값 목록 칸(List<enum>, 알림 사전 시점 leadTimes) : 값마다 values 안의 것만 허용
     listed = param.type == ARRAY and param.item_type == "string"
     return listed and bool(param.values) and not param.items
 
@@ -689,21 +686,21 @@ def _py_type(param: CatalogItemParam) -> type:
 
 
 def id_list_key(name: str) -> str:
-    # 번호 목록 칸 이름 -> READ 결과의 번호 칸 이름(itemSns -> itemSn, hldItemSns -> hldItemSn)
+    # 번호 목록 칸 이름에서 READ 결과의 번호 칸 이름 찾기 (itemSns는 itemSn, hldItemSns는 hldItemSn)
     return name[:-1] if name.endswith("s") else name
 
 
 def is_id(name: str) -> bool:
-    # 번호 칸(…Sn). petSn은 서버 규칙(pet hook·문장 속 이름)으로 정한다
+    # 번호 칸(…Sn), petSn은 서버 규칙(pet hook, 문장 속 이름)으로 정함
     return name.endswith("Sn") and name != PET_SN
 
 
 def seen_ids(data: object, seen: dict[str, set[int]] | None = None) -> dict[str, set[int]]:
-    """READ 결과에 나온 번호 칸 값 (칸 이름 -> 값들, 중첩까지)"""
+    """READ 결과에 나온 번호 칸 값 (칸 이름별 값들, 중첩까지)"""
     seen = {} if seen is None else seen
     if isinstance(data, dict):
         for key, value in data.items():
-            # petSn도 모음 : 번호 목록 칸 petSns(초대 수락의 초대 반려동물)가 READ 값만 쓰려고
+            # petSn도 모음 : petSns(초대 수락의 초대 반려동물)가 READ 값만 쓰게
             numbered = is_id(key) or key == PET_SN
             if numbered and isinstance(value, int) and not isinstance(value, bool):
                 seen.setdefault(key, set()).add(value)
@@ -719,7 +716,7 @@ Rows = dict[tuple[str, int], dict]
 
 
 def seen_rows(data: object, rows: Rows | None = None) -> Rows:
-    """READ 결과의 번호 칸이 있는 행 : (칸 이름, 값) -> 그 행. 수정 카드가 원래 값을 쓰려고"""
+    """READ 결과의 번호 칸이 있는 행 : (칸 이름, 값)별 행, 수정 카드가 원래 값을 쓰게"""
     rows = {} if rows is None else rows
     if isinstance(data, dict):
         for key, value in data.items():
@@ -740,7 +737,7 @@ def _read_java(
     seen: dict[str, set[int]] | None,
     pet_sns: str | None,
 ) -> dict:
-    # READ 도구 인자 -> 다시 검사한 Java 칸 (read_request·read_missing 공용)
+    # READ 도구 인자를 다시 검사한 Java 칸으로 (read_request, read_missing 공용)
     java = to_java(entry, values) | entry.fixed
     if pet_sn is not None and PET_SN in entry.params:
         java[PET_SN] = pet_sn
@@ -774,7 +771,7 @@ def read_missing(
     seen: dict[str, set[int]] | None = None,
     pet_sns: str | None = None,
 ) -> list[str]:
-    """READ 필수 칸 중 빈 칸의 LLM 인자 이름 (에이전트 자율성 ①, LLM 칸이 없으면 Java 이름)"""
+    """READ 필수 칸 중 빈 칸의 LLM 인자 이름 (LLM 칸이 없으면 Java 이름)"""
     java = _read_java(entry, values, pet_sn, seen, pet_sns)
     names = {java_name: name for name, java_name in entry.to_java_name.items()}
     return [
@@ -791,10 +788,11 @@ def read_request(
     seen: dict[str, set[int]] | None = None,
     pet_sns: str | None = None,
 ) -> tuple[str, dict] | tuple[str, dict, dict] | None:
-    """READ 도구 인자 -> Java 경로·query (필수 칸이 비면 None)
-    - POST READ(저장 전 확인, 2026-11-27) : 본문 칸을 셋째 값(JSON 본문)으로. 고정 값(fixed)도 넣음
-    - 번호 칸은 같은 턴 앞 READ 결과(seen)에 나온 값만 : LLM이 지어낸 번호면 그 칸을 비움
-    - pet_sns : pet_list hook이 고른 번호들(쉼표). None이면 petSns를 보내지 않는다(모든 아이)"""
+    """READ 도구 인자를 Java 경로/query로 변환 (필수 칸이 비면 None)
+    - POST READ(저장 전 확인) : 본문 칸을 셋째 값(JSON 본문)으로, 고정 값(fixed)도 넣음
+    - 번호 칸은 같은 턴 앞 READ 결과(seen)에 나온 값만 (LLM이 지어낸 번호면 그 칸을 비움)
+    - pet_sns : pet_list hook이 고른 번호들(쉼표), None이면 petSns를 안 보냄(모든 아이)
+    """
     java = _read_java(entry, values, pet_sn, seen, pet_sns)
     if any(param.required and java.get(name) is None for name, param in entry.params.items()):
         return None
@@ -818,9 +816,10 @@ def read_request(
 
 
 def missing(entry: CatalogEntry, java_values: dict, files: bool = True) -> list[str]:
-    """Java 필수·requiredIf로 빈 Java 칸 (설계 4-3절 CARD)
+    """Java 필수/requiredIf로 빈 Java 칸
     - 배열 : 빈 필수 배열은 "lines", 항목 안 빈 필수 칸은 "lines[0].expndAmt"
-    - files : 파일 필수 칸을 셈(카드는 늘 셈, action-result는 React가 파일을 보낸 뒤라 안 셈)"""
+    - files : 파일 필수 칸을 셈 (카드는 늘 셈, action-result는 React가 파일을 보낸 뒤라 안 셈)
+    """
     found = _missing_in(entry.params, java_values, "", files)
     for rule in entry.rules:
         empty = java_values.get(rule.field) in (None, "")
@@ -836,7 +835,7 @@ def _missing_in(params: dict, values: dict, prefix: str, files: bool) -> list[st
         if param.generated or (param.type == FILE and not files):
             continue
         if is_id_list(param) or is_value_list(param):
-            # 번호·값 목록 : 필수면 목록이 있어야 하고(빈 목록 = 다 벗기기 등), 최소 수는 minItems만
+            # 번호/값 목록 : 필수면 목록 필요(빈 목록 = 다 벗기기 등), 최소 수는 minItems
             ids = value if isinstance(value, list) else None
             empty = ids is None and param.required
             if empty or (ids is not None and len(ids) < (param.min_items or 0)):
@@ -856,7 +855,7 @@ def _missing_in(params: dict, values: dict, prefix: str, files: bool) -> list[st
 
 
 def missing_llm(entry: CatalogEntry, values: dict) -> list[str]:
-    """빈 칸을 LLM 칸 이름으로 (되물음 카드용). 반려동물(petSn)은 service.py가 따로 정한다"""
+    """빈 칸을 LLM 칸 이름으로 (되물음 카드용). 반려동물(petSn)은 service.py가 따로 정함"""
     java = to_java(entry, values)
     by_java = {java_name: name for name, java_name in entry.to_java_name.items()}
     date_ymd = next((name for name, role in entry.hook_roles.items() if role == "date:ymd"), None)
@@ -874,8 +873,8 @@ def missing_llm(entry: CatalogEntry, values: dict) -> list[str]:
 
 
 def _valid(param: CatalogItemParam, value: object) -> bool:
-    # Java 칸 규칙(타입·코드 값·min·max·maxLength)에 맞는 값인지
-    # 배열은 모양과 들어 있는 값만(빈 필수 항목 칸은 missing이 센다), 파일은 Python이 받지 않음
+    # Java 칸 규칙(타입, 코드 값, min, max, maxLength)에 맞는 값인지
+    # 배열은 모양과 들어 있는 값만(빈 필수 항목 칸은 missing이 셈), 파일은 Python이 받지 않음
     kind = param.type
     if value is None or kind == FILE:
         return False
@@ -916,8 +915,9 @@ def _valid(param: CatalogItemParam, value: object) -> bool:
 def _clean_array(
     param: CatalogItemParam, value: object, seen: dict[str, set[int]] | None = None
 ) -> list[dict] | None:
-    """배열 칸 값에서 항목 칸 규칙 밖 값·모르는 칸을 뺀다(틀린 칸만 비움). 배열 모양이 아니면 None
-    - seen : 주면 번호 칸(…Sn)은 같은 턴 READ 결과 값만(LLM 값). None 값은 그대로 둔다"""
+    """배열 칸 값에서 항목 칸 규칙 밖 값과 모르는 칸을 뺌 (틀린 칸만 비움), 배열 모양이 아니면 None
+    - seen : 주면 번호 칸(…Sn)은 같은 턴 READ 결과 값만(LLM 값), None 값은 그대로 둠
+    """
     if not isinstance(value, list) or not all(isinstance(row, dict) for row in value):
         return None
     items = param.items or {}
@@ -945,8 +945,9 @@ def _clean_array(
 def _clean_ids(
     param: CatalogItemParam, value: object, name: str, seen: dict[str, set[int]] | None = None
 ) -> list[int] | None:
-    """번호 목록 칸 : 숫자 목록이고 seen을 주면 번호마다 같은 턴 READ 결과 값. 하나라도 틀리면 None
-    - 틀린 번호만 빼면 회원이 말한 것보다 적게 실행되므로 칸 전체를 비움(되물음)"""
+    """번호 목록 칸 : 숫자 목록이고 seen을 주면 번호마다 같은 턴 READ 결과 값, 하나라도 틀리면 None
+    - 틀린 번호만 빼면 회원이 말한 것보다 적게 실행되므로 칸 전체를 비움(되물음)
+    """
     if not isinstance(value, list) or not value and (param.min_items or 0) > 0:
         return None
     if any(isinstance(item, bool) or not isinstance(item, int) for item in value):
@@ -959,8 +960,9 @@ def _clean_ids(
 
 
 def _clean_values(param: CatalogItemParam, value: object) -> list[str] | None:
-    """값 목록 칸 : 글자 목록이면 목록 안 값만(선언 순서). 준 값이 모두 틀리면 None
-    - 빈 목록은 그대로(사전 알림 시점 없음)"""
+    """값 목록 칸 : 글자 목록이면 목록 안 값만(선언 순서), 준 값이 모두 틀리면 None
+    - 빈 목록은 그대로(사전 알림 시점 없음)
+    """
     if not isinstance(value, list) or any(not isinstance(item, str) for item in value):
         return None
     kept = _known_values(param.values or (), value)
@@ -986,7 +988,7 @@ def _usable(
 
 
 def _rounded(param: CatalogItemParam, value: object) -> object:
-    # decimal 칸 : Java @Digits(fraction) 자리수로 사사오입(건강 수치 소수 둘째 자리, 2026-11-11)
+    # decimal 칸 : Java @Digits(fraction) 자리수로 사사오입(건강 수치 소수 둘째 자리)
     # float 오차를 피하려고 글자로 바꿔 계산. scale이 없는 칸(지도 좌표)은 그대로
     if param.type != "decimal" or param.scale is None or not isinstance(value, (int, float)):
         return value
@@ -1011,10 +1013,11 @@ def card_input(
     prior: dict | None = None,
     rows: Rows | None = None,
 ) -> dict:
-    """CARD 도구 인자 -> 확인 카드 input(Java 칸). 틀린 칸은 비움(되물음)
-    - 번호 칸은 같은 턴 앞 READ 결과(seen)에 나온 값만, petSn은 service.py가 pet hook으로
+    """CARD 도구 인자를 확인 카드 input(Java 칸)으로 변환, 틀린 칸은 비움(되물음)
+    - 번호 칸은 같은 턴 앞 READ 결과(seen)에 나온 값만 허용, petSn은 service.py가 pet hook으로 정함
     - prior : 돌려받은 카드 input(같은 도구), 이 메시지 값이 덮어씀
-    - rows : 같은 턴 READ 결과 행. 수정 카드에서 날짜만 바꾸면 원래 시간을 씀(_keep_time)"""
+    - rows : 같은 턴 READ 결과 행, 수정 카드에서 날짜만 바꾸면 원래 시간을 씀(_keep_time)
+    """
     params = entry.params
     base = {
         name: _usable(params[name], value)
@@ -1042,7 +1045,7 @@ def card_input(
         old, fresh = base.get(name) or [], new.get(name) or []
         first = (old[0] if old else {}) | (fresh[0] if fresh else {})
         merged[name] = [first, *old[1:]]
-    # 고정 값 : 돌려받은 카드 값이 그 칸 코드 목록 안이면 유지(영수증 지출 OCR 입력, 2026-11-27)
+    # 고정 값 : 돌려받은 카드 값이 그 칸 코드 목록 안이면 유지 (영수증 지출 OCR 입력)
     merged |= {name: _kept_fixed(entry, name, fix, base) for name, fix in entry.fixed.items()}
     given = {roles[name] for name in usable if name in roles}
     return _keep_time(entry, merged, given, new, rows or {}, prior or {})
@@ -1066,12 +1069,11 @@ def mapped_arrays(entry: CatalogEntry) -> list[str]:
 def keep_prior_dates(
     entry: CatalogEntry, values: dict, prior: dict, date_said: bool, today: date
 ) -> dict:
-    """돌려받은 카드(prior, 같은 도구)가 있는데 이 메시지에 날짜 말이 없고 LLM 날짜가 오늘이면
-    그 날짜(date hook·date 칸)를 버려 카드 값을 유지한다
-    (설명의 "말하지 않았으면 오늘"이 회원이 카드에서 고친 날짜를 덮지 않게, 추가-1)
-    - 오늘이 아닌 날짜는 LLM이 계산한 것("하루 더 미뤄줘")이라 그대로 쓴다
-    - 카드에 그 칸 값이 없으면 LLM 값을 그대로 쓴다
-    - 시간이 오면 카드의 날짜에 그 시간"""
+    """카드를 돌려받았는데 이 메시지에 날짜 말이 없고 LLM 날짜가 오늘이면 그 날짜를 버림
+    (카드 값 유지, 회원이 카드에서 고친 날짜를 덮지 않게)
+    - 오늘이 아닌 날짜는 LLM이 계산한 것("하루 더 미뤄줘")이라 그대로 씀
+    - 카드에 그 칸 값이 없으면 LLM 값 그대로, 시간이 오면 카드의 날짜에 그 시간
+    """
     if date_said:
         return values
     roles = entry.hook_roles
@@ -1110,7 +1112,7 @@ def keep_prior_dates(
 def _keep_time(
     entry: CatalogEntry, merged: dict, given: set[str], new: dict, rows: Rows, prior: dict
 ) -> dict:
-    # 수정 카드(경로 번호 칸·date hook·hrInptYn) : 날짜만 오면 0시·미입력 대신 원래 시간
+    # 수정 카드(경로 번호 칸, date hook, hrInptYn) : 날짜만 오면 0시/미입력 대신 원래 시간
     # 원래 값은 같은 턴 READ 결과의 그 번호 행, 없으면 돌려받은 카드 input. 새 등록 카드는 그대로
     ids = [n for n, p in entry.params.items() if p.loc == "path" and is_id(n)]
     target = next((n for n, p in entry.params.items() if p.type == "datetime"), None)
@@ -1130,7 +1132,7 @@ def _keep_time(
         return merged
     entered = source.get(HR_INPUT)
     if entered is False or (entered is None and original.time() == time(0, 0)):
-        # 원래 시간 미입력 : 0시·미입력 그대로
+        # 원래 시간 미입력 : 0시/미입력 그대로
         return merged
     day = datetime.fromisoformat(str(merged[target])).date()
     moment = datetime.combine(day, original.time().replace(second=0, microsecond=0))
@@ -1139,8 +1141,9 @@ def _keep_time(
 
 def missing_target_ids(entry: CatalogEntry, values: dict) -> list[str]:
     """경로의 번호 칸과, 찾을 대상(target)이 있는 도구의 본문 필수 번호 칸(…Sn, petSn 빼고)의 빈 칸
-    회원이 카드에서 고를 수 없어 카드를 안 띄움(수정 대상·관찰 기록의 관찰 항목)
-    - target이 없는 도구(케어 완료 체크)는 본문 번호 칸이 비어도 카드를 띄운다(지금 동작)"""
+    - 회원이 카드에서 고를 수 없어 카드를 안 띄움(수정 대상, 관찰 기록의 관찰 항목)
+    - target이 없는 도구(케어 완료 체크)는 본문 번호 칸이 비어도 카드를 띄움
+    """
     return [
         name
         for name, param in entry.params.items()
@@ -1151,7 +1154,7 @@ def missing_target_ids(entry: CatalogEntry, values: dict) -> list[str]:
 
 
 def invalid_input(entry: CatalogEntry, values: dict) -> list[str]:
-    """목록에 없는 칸·Java 규칙 밖 값 (결과 저장 요청 검사)"""
+    """목록에 없는 칸이나 Java 규칙 밖 값 (결과 저장 요청 검사)"""
     return [
         name
         for name, value in values.items()
@@ -1178,7 +1181,7 @@ class ToolCatalogClient(Protocol):
 
 
 class JavaToolCatalogClient:
-    """GET /internal/ai/tools (백엔드 PR #174·#177). 회원과 관계없는 목록이라 쿠키 없이"""
+    """GET /internal/ai/tools, 회원과 관계없는 목록이라 쿠키 없이 호출"""
 
     def __init__(self, client: httpx2.AsyncClient, settings: Settings):
         self.client = client
@@ -1220,7 +1223,7 @@ def _from_java(response: ToolCatalogResponse, snapshot: ToolCatalogResponse) -> 
 
 
 async def load(client: ToolCatalogClient) -> Catalog:
-    # 4-2절 1·2번 : Java 실패면 스냅샷, 구조가 다르면 경고 후 Java 응답
+    # Java 실패면 스냅샷, 구조가 다르면 경고 후 Java 응답
     snapshot = read_snapshot()
     response, reason = await _fetch(client)
     if response is None:
@@ -1240,7 +1243,7 @@ def _log_installed(catalog: Catalog) -> None:
 
 
 async def install(client: ToolCatalogClient) -> Catalog:
-    # 기동 때 1회. 실패해 스냅샷이면 retry로 뒤에서 다시 받는다(4-2절 5번)
+    # 기동 때 1회, 실패해 스냅샷이면 retry로 뒤에서 다시 받음
     catalog = await load(client)
     _log_installed(catalog)
     return catalog

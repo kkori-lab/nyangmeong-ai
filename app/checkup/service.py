@@ -14,7 +14,7 @@ async def analyze_lab_result(
     rules.validate_pdf(pdf, file_name)
     if client is None:
         raise external_error()
-    # 시간 초과·API 오류 구분 : 실패 사유는 React가 SCR-HLT-005에서 안내
+    # 시간 초과/API 오류 구분, 실패 사유 안내는 React
     try:
         output = await asyncio.wait_for(client.read(pdf), timeout=timeout_sec)
     except TimeoutError:

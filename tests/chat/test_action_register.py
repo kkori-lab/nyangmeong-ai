@@ -1,4 +1,4 @@
-"""SCR-AIM-012 2단계 쓰기 ④ : 기존 등록 카드 2개(일정·케어 항목)의 확인 카드(ACTION) 전환"""
+"""기존 등록 카드 2개(일정/케어 항목)의 확인 카드(ACTION) 전환"""
 
 import pytest
 
@@ -44,7 +44,7 @@ def test_병원_일정_요청은_일정_등록_API를_부르는_확인_카드여
     assert evs[0][1]["kind"] == "ACTION"
     done = evs[-1][1]
     assert done["card"] is None
-    # 2026-11-13, 2026-11-30 추가-1 "이렇게 할까요?" 틀 없앰
+    # "이렇게 할까요?" 틀 없음
     assert done["message"]["cnvrsCn"].startswith("초코 일정 등록 — 병원")
     action = done["action"]
     assert (action["tool"], action["label"]) == ("draft_schedule", "일정 등록")
@@ -55,11 +55,11 @@ def test_병원_일정_요청은_일정_등록_API를_부르는_확인_카드여
     assert (values["hsptlNm"], values["ckupTypeCd"]) == ("메이 동물병원", "HLTC0002")
     assert action["missing"] == []
     # 카드는 저장하지 않음 : 되물음 글도 없음
-    assert len(java.ai_messages(room)) == 1  # 카드 요약 글 (2026-11-13)
+    assert len(java.ai_messages(room)) == 1  # 카드 요약 글
 
 
 def test_일정_카드에는_출처_코드를_넣지_않아야_한다(client, java):
-    # 2026-11-06 결정 : 출처 없이(Java 기본값). HLTC0067이면 케어미션 반영이 빠짐
+    # 출처 없이(Java 기본값) : HLTC0067이면 케어미션 반영이 빠짐
     use_agent(client, FakeToolAgent("draft_schedule", HOSPITAL | {"schdl_src_cd": "HLTC0067"}))
     room = room_of(client, java, pet_sn=CHOCO)
 

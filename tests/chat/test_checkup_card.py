@@ -1,4 +1,4 @@
-"""대화창 검사결과지 PDF 분석 결과 카드 (SCR-AIM-013, 2026-11-23 추가 요청)
+"""대화창 검사결과지 PDF 분석 결과 카드
 - POST /ai/conversations/{방}/checkup-card : 결과 요약 AI 메시지 + 검사 수치 저장 확인 카드
 - 검진기록 1건이면 카드에 채우고, 여럿이면 빈 칸 + 최근 3건 글, 0건이면 카드 없음
 - 저장 도구(draft_inspection_values)는 백엔드 요청한 칸 규칙으로 스냅샷에 먼저 넣음"""
@@ -49,7 +49,7 @@ ITEMS = [
         "refUplmtNvl": 17,
     },
     {"inspArtclCd": None, "inspArtclDrctInptNm": "SDMA", "rsltNvl": 14, "unitNm": "ug/dL"},
-    # 단위를 못 읽은 줄 : 카드에서 뺀다(Java 필수)
+    # 단위를 못 읽은 줄 : 카드에서 뺌(Java 필수)
     {"inspArtclCd": None, "inspArtclDrctInptNm": "T4", "rsltNvl": 2.1, "unitNm": None},
 ]
 
@@ -66,7 +66,7 @@ def today(monkeypatch):
 
 @pytest.fixture
 def without_tool():
-    # 저장 도구가 없는 도구 목록 (백엔드 병합 전·Java가 이 도구를 빼고 줄 때)
+    # 저장 도구가 없는 도구 목록 (백엔드 병합 전/Java가 이 도구를 빼고 줄 때)
     raw = fake_catalog_json()
     raw["tools"] = [tool for tool in raw["tools"] if tool["name"] != INSPECTION_TOOL]
     tools.use_catalog(catalog.build(catalog.ToolCatalogResponse.model_validate(raw)))
@@ -113,7 +113,7 @@ def test_검진기록이_1건이면_카드에_채우고_요약_글을_저장한�
     assert data["noCardReason"] is None
     assert reader.calls == [(CHECKUPS, {})]
     text = data["messages"][0]["cnvrsCn"]
-    # 2026-11-30 자율성 ② : 틀 문장 없이 머리에 반려동물 이름, 다음 줄부터 항목
+    # 틀 문장 없이 머리에 반려동물 이름, 다음 줄부터 항목
     assert text.startswith("검사결과지 분석 — 초코 혈액검사 3항목\n- WBC")
     assert "할까요?" not in text
     assert "- WBC 12.3 10^3/uL (참고 6~17)" in text
@@ -239,7 +239,7 @@ def test_저장_도구가_도구_목록에_없으면_검진상세_PDF_분석으�
 
 
 def test_코드와_직접입력명이_같이_오면_카드_줄에는_코드만_남긴다(client, java):
-    # 둘 다 보내면 Java 400 : React가 보낸 items를 그대로 믿지 않는다
+    # 둘 다 보내면 Java 400 : React가 보낸 items를 그대로 믿지 않음
     use_reader(client, FakeToolReader(by_path={CHECKUPS: {"content": [RECORD]}}))
     room = room_of(client, java, pet_sn=CHOCO)
     items = [
@@ -296,7 +296,7 @@ def test_허용값_밖이면_400(client, java, body):
     assert saved(java, room) == []
 
 
-# 이어 말하기 : 검진기록 고르기·확인 말
+# 이어 말하기 : 검진기록 고르기/확인 말
 
 
 def picked_card(client, java, room: int) -> dict:
@@ -340,7 +340,7 @@ def test_검진기록이_채워진_카드에_확인_말이면_실행_지시한�
     assert len(agent.decides) == 1
 
 
-# 검사 수치 저장 결과(action-result, 2026-11-24) : 배열은 펼치지 않고 반려동물·검진기록·항목 수
+# 검사 수치 저장 결과(action-result) : 배열은 펼치지 않고 반려동물/검진기록/항목 수
 
 
 def inspection_done(count: int) -> dict:

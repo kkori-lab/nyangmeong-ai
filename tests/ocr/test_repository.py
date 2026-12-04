@@ -45,7 +45,7 @@ def _repo(stub, base_url: str = BASE, cookie: str | None = COOKIE) -> JavaReceip
     return JavaReceiptRepository(client, Settings(backend_base_url=base_url), cookie)
 
 
-# FN-AIM-008-09·010-06·013-08 원본 저장
+# FN-AIM-008-09, FN-AIM-010-06, FN-AIM-013-08 : 원본 저장
 
 
 def test_원본은_multipart로_Java에_저장하고_recptSn을_받는다() -> None:
@@ -124,7 +124,7 @@ def test_Java_연결이_안_되면_502() -> None:
     assert error.value.code == "EXTERNAL_API_ERROR"
 
 
-# FN-AIM-008-07·010-01·013-04 상태 보고
+# FN-AIM-008-07, FN-AIM-010-01, FN-AIM-013-04 : 상태 보고
 
 
 def _report(status: ReceiptStatus, result: ReceiptOcrResponse | None) -> dict:

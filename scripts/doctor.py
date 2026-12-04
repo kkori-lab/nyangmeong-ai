@@ -1,8 +1,8 @@
-"""개발 환경 점검·설정. setup.sh·setup.ps1이 uv sync 다음에 호출, 직접 실행도 가능
+"""개발 환경 점검/설정, setup.sh/setup.ps1이 uv sync 다음에 호출, 직접 실행도 가능
 
     uv run python scripts/doctor.py
 
-이미 맞는 것은 건너뜀. 사람이 직접 할 일이 남으면 [직접] 줄로 안내하고 종료 코드 3으로 종료
+이미 맞는 것은 건너뜀, 사람이 직접 할 일이 남으면 [직접] 줄로 안내하고 종료 코드 3으로 종료
 """
 
 import json
@@ -62,7 +62,7 @@ def ask(prompt: str) -> str | None:
 
 
 def read_env() -> dict[str, str]:
-    """.env.local의 KEY=값 읽기. 따옴표와 주석은 미처리(예시 파일 형식 그대로)"""
+    """.env.local의 KEY=값 읽기, 따옴표와 주석은 읽지 않음(예시 파일 형식 그대로)"""
     values: dict[str, str] = {}
     for line in ENV_FILE.read_text(encoding="utf-8").splitlines():
         line = line.strip()

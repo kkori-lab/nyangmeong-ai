@@ -1,6 +1,6 @@
 from app.core.response import AppError
 
-# 검사결과지 PDF 업로드 규칙 : 검진상세 [PDF 분석](checkup)과 대화창 첨부(chat)가 같이 쓴다
+# 검사결과지 PDF 업로드 규칙 : 검진상세 [PDF 분석](checkup)과 대화창 첨부(chat)가 같이 씀
 MAX_PDF_BYTES = 10 * 1024 * 1024
 PDF_SIGNATURE = b"%PDF-"
 
@@ -12,7 +12,7 @@ def is_pdf_name(file_name: str | None) -> bool:
 
 
 def validate_pdf(data: bytes, file_name: str | None) -> None:
-    """FN-HLT-005-04 : 확장자 .pdf + 실제 형식(%PDF-) 검증, 10MB 이하 (REQ-NFR-003)"""
+    """확장자 .pdf + 실제 형식(%PDF-) 검증, 10MB 이하"""
     if len(data) > MAX_PDF_BYTES:
         raise AppError("FILE_SIZE_EXCEEDED", 400, "파일 용량은 10MB 이하여야 합니다.")
     if not is_pdf_name(file_name) or not data.startswith(PDF_SIGNATURE):

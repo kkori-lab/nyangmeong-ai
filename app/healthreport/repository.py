@@ -10,7 +10,7 @@ from app.core.backend import call_backend, external_error, get_backend_client
 from app.core.config import Settings, get_settings
 from app.healthreport.schemas import HealthReportSaveRequest, HealthReportSource
 
-# Java 건강분석 리포트 내부 API (LJS 백엔드 AiHealthReportController : 계약은 docs/api/internal.md)
+# Java 건강분석 리포트 내부 API (AiHealthReportController)
 PETS_PATH = "/internal/ai/pets"
 REQUESTED_WITH_HEADER = "X-Requested-With"
 
@@ -22,8 +22,8 @@ class HealthReportRepository(Protocol):
 
 
 class JavaHealthReportRepository:
-    # 회원·반려동물 접근 판정은 Java(브라우저 Cookie) : 4xx 그대로 전달,
-    # 연결 실패·5xx·응답 모양 불일치는 502
+    # 회원/반려동물 접근 판정은 Java(브라우저 Cookie) : 4xx 그대로 전달,
+    # 연결 실패/5xx/응답 모양 불일치는 502
     def __init__(self, client: httpx2.AsyncClient, settings: Settings, cookie: str | None) -> None:
         self._client = client
         self._settings = settings
@@ -32,7 +32,7 @@ class JavaHealthReportRepository:
             self._headers["Cookie"] = cookie
 
     async def get_source(self, pet_sn: int, base_ymd: date) -> HealthReportSource:
-        # FN-MAN-006 : 분석 입력 + 저장된 최근 리포트 + 새로고침·자동 재생성 가능 여부
+        # FN-MAN-006 : 분석 입력 + 저장된 최근 리포트 + 새로고침/자동 재생성 가능 여부
         data = await call_backend(
             self._client,
             self._settings,

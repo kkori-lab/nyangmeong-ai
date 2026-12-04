@@ -63,7 +63,7 @@ class FakeJava:
         ]
         # register-context 실패 흉내 : 응답 상태 코드, 0이면 연결 실패
         self.context_status: int | None = None
-        # GET /internal/ai/routes 응답(기본 = 스냅샷), 실패 흉내는 routes_status(0이면 연결 실패)
+        # GET /internal/ai/routes 응답, 기본은 스냅샷. 실패 흉내는 routes_status(0이면 연결 실패)
         self.routes: list[dict] = json.loads(
             (DATA_DIR / "routes.snapshot.json").read_text(encoding="utf-8")
         )
@@ -184,7 +184,7 @@ def route_table():
 
 @pytest.fixture(autouse=True)
 def tool_catalog():
-    # 등록 도구는 Java 도구 목록으로 만든다 : 테스트마다 가짜 목록(코드 값 포함)을 끼운다
+    # 등록 도구는 Java 도구 목록으로 생성 : 테스트마다 가짜 목록(코드 값 포함) 주입
     tools.use_catalog(fake_catalog())
     yield
     tools.use_catalog(None)

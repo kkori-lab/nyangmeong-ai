@@ -32,7 +32,7 @@ def row_no(scr_id: str) -> int:
     "text",
     [
         "내일 3시 병원 일정 잡아줘",  # FN-AIM-012-01 날짜 + 시간
-        "다음 주 화요일 병원 일정 잡아줘",  # 화면설계서 SCR-AIM-004 처리 조건 예시
+        "다음 주 화요일 병원 일정 잡아줘",  # 다음 주 + 요일
         "매일 산책 추가해 주세요",  # 주기(일상관리), 어미 변형
         "2주마다 구충 넣어줘",  # 주기(정기관리)
         "10월 30일 미용 예약해줘",  # 절대 날짜
@@ -40,8 +40,8 @@ def row_no(scr_id: str) -> int:
     ],
 )
 def test_등록_동사와_날짜_시간_주기가_함께_있으면_등록_요청으로_봐야_한다(text):
-    # FN-AIM-012-01, FN-AIM-004-13 : 라우팅 키워드(병원·구충·미용)가 있어도 등록이 먼저
-    # 칸은 쓰기 도구 인자로(SCR-AIM-012)
+    # FN-AIM-012-01, FN-AIM-004-13 : 라우팅 키워드(병원/구충/미용)가 있어도 등록이 먼저
+    # 칸은 쓰기 도구 인자에 담김
     assert is_register_request(text)
 
 
@@ -50,11 +50,11 @@ def test_등록_동사와_날짜_시간_주기가_함께_있으면_등록_요청
     [
         "일정 등록할래",  # 날짜 없음
         "내일 병원",  # 등록 동사 없음
-        "병원 잡아줘",  # 날짜·시간·주기 없음
+        "병원 잡아줘",  # 날짜/시간/주기 없음
     ],
 )
 def test_둘_중_하나라도_없으면_등록_요청이_아니다(text):
-    # FN-AIM-012-01 : 한쪽만 있으면 라우팅·검색 판정으로 진행
+    # FN-AIM-012-01 : 한쪽만 있으면 라우팅/검색 판정으로 진행
     assert not is_register_request(text)
 
 
@@ -69,7 +69,7 @@ def test_날짜_없는_일정_등록은_케어_캘린더로_라우팅():
 @pytest.mark.parametrize(
     ("text", "scr_id", "param"),
     [
-        # 화면설계서 v0.11 SCR-AIM-004 ⑤ 예시 11개
+        # 예시 11개
         ("종합 건강기록 보여줘", "SCR-HLT-011", None),
         ("병원 찾아줘", "SCR-HOS-001", "?cat=hospital"),  # FN-AIM-004-10
         ("근처 애견미용실", "SCR-HOS-001", "?cat=beauty"),  # FN-AIM-004-10
@@ -92,7 +92,7 @@ def test_날짜_없는_일정_등록은_케어_캘린더로_라우팅():
     ],
 )
 def test_룰_기반_매칭은_매핑표의_화면과_파라미터를_돌려준다(text, scr_id, param):
-    # FN-AIM-004-01·10
+    # FN-AIM-004-01, FN-AIM-004-10
     intent = route_of(text)
 
     assert intent.kind is IntentKind.ROUTE
@@ -101,7 +101,7 @@ def test_룰_기반_매칭은_매핑표의_화면과_파라미터를_돌려준�
 
 
 def test_채팅은_본창에서_모달로_연다():
-    # 부록 A No.10 : SCR-COM-009는 화면 이동이 아니라 모달
+    # 화면 이동이 아니라 모달
     intent = route_of("채팅 보여줘")
 
     assert intent.move_type is MoveType.MODAL
@@ -137,14 +137,14 @@ def test_AI가_매핑표의_화면을_주면_ROUTE():
 
 @pytest.mark.parametrize("scr_id", ["SCR-HLT-005", None])
 def test_AI가_매핑표에_없는_화면을_주면_FALLBACK(scr_id):
-    # FN-AIM-004-08 : 라우팅 가능 행에 있는 화면만 인정(제외 행·없는 번호)
+    # FN-AIM-004-08 : 라우팅 가능 행에 있는 화면만 인정(제외 행/없는 번호)
     num = row_no(scr_id) if scr_id else max(r.no for r in rules.routing_table()) + 1
     agent = FakeToolAgent("navigate", {"screen_num": num})
 
     assert judged("ㅁㄴㅇㄹ", agent).intent.kind is IntentKind.FALLBACK
 
 
-# 범위 밖 질문 차단(2026-10-30 LJS 추가 요청) : 키워드에 걸린 질문꼴은 AI로 서비스 범위 확인
+# 범위 밖 질문 차단 : 키워드에 걸린 질문꼴은 AI로 서비스 범위 확인
 
 
 def test_키워드에_걸린_범위_밖_질문은_FALLBACK():
@@ -156,7 +156,7 @@ def test_키워드에_걸린_범위_밖_질문은_FALLBACK():
 
 @pytest.mark.parametrize("text", ["가계부 보여줘", "가계부"])
 def test_이동_지시나_키워드만_있어도_도구_고르기로_ROUTE여야_한다(text):
-    # 추가 요청(2026-11-06) : 질문꼴이 아니어도 도구 고르기, 이동은 navigate로
+    # 질문꼴이 아니어도 도구 고르기, 이동은 navigate 사용
     agent = FakeToolAgent("navigate", {"screen_num": row_no("SCR-MYP-030")})
     intent = judged(text, agent).intent
 

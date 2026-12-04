@@ -1,4 +1,4 @@
-"""추가-1 (2026-11-13) : AI 매니저 자신의 동작 방식·내부 구조 질문은 범위 밖으로 막는다"""
+"""AI 매니저 자신의 동작 방식/내부 구조 질문은 범위 밖으로 막음"""
 
 from app.chat import tools
 from app.chat.clients import tool_system

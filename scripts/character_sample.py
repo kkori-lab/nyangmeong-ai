@@ -1,6 +1,6 @@
-"""FN-MYP-010-18 : 실제 생성 샘플로 규격 일관성 확인 (유료, CI 제외)
+"""실제 생성 샘플로 규격 일관성 확인 (유료, CI 제외)
 
-사진 폴더의 `dog_*`·`cat_*` 파일을 생성해 결과 그림과 result.csv를 저장소 밖 폴더에 저장.
+사진 폴더의 `dog_*`, `cat_*` 파일을 생성해 결과 그림과 result.csv를 저장소 밖 폴더에 저장.
 사용: uv run python scripts/character_sample.py <사진 폴더> <결과 폴더>
 """
 

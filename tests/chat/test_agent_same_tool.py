@@ -1,4 +1,4 @@
-"""에이전트 ④ (SCR-AIM-004, 2026-11-26 추가 요청) : 같은 쓰기 도구 여러 번·pending 줄이기
+"""같은 쓰기 도구 여러 번/pending 줄이기
 - 새 명령에서 같은 쓰기 도구를 값만 달리 다시 고르면 쓰기 동사 수까지 카드를 같이 냄
 - done.pending은 쓰기 뒤 묻는 말이 있거나 실행 안 한 쓰기가 남았을 때만"""
 
@@ -119,7 +119,7 @@ def test_쓰기가_남았는데_카드가_하나면_pending을_줘야_한다(cli
 def test_묻는_말이_있거나_실행_안_한_쓰기가_남았을_때만_가짜_LLM이_then_more여야_한다(
     text, executed, pending
 ):
-    # 2026-11-30 자율성 ② : pending은 LLM then_more. 테스트의 가짜 LLM 판정이 이 꼴을 따름
+    # pending은 LLM then_more. 테스트의 가짜 LLM 판정이 이 꼴을 따름
     assert fake_then_more(text, executed) is pending
 
 

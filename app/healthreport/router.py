@@ -15,7 +15,7 @@ router = APIRouter(prefix="/ai/pets", dependencies=[Depends(require_requested_wi
 
 
 def get_base_ymd() -> date:
-    # 기준일 = KST 오늘 (테스트에서 바꿔 끼운다)
+    # 기준일 = KST 오늘 (테스트에서 바꿔 끼움)
     return rules.today_kst()
 
 

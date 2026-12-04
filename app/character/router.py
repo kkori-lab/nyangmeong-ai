@@ -23,7 +23,7 @@ from app.core.image import MAX_IMAGE_BYTES
 
 logger = logging.getLogger(__name__)
 
-# 캐릭터(/ai/characters)와 관리자 아이템(/ai/items) : 굽기 코드를 같이 써서 한 라우터
+# 캐릭터와 관리자 아이템이 굽기 코드를 같이 써서 한 라우터
 router = APIRouter(prefix="/ai", dependencies=[Depends(require_requested_with)])
 
 
@@ -149,7 +149,7 @@ async def trial_preview(
     return Response(image, media_type="image/png")
 
 
-# 한 묶음을 다 굽고 답함 : 관리자 프론트가 lastYn까지 다시 부름 (쿠키 30분 만료 대책)
+# 한 묶음을 다 굽고 응답 (관리자 프론트가 lastYn까지 다시 부름)
 @router.post("/items/{item_sn}/bake", dependencies=[Depends(require_admin)])
 async def bake_item(
     item_sn: int,

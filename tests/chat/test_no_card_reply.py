@@ -1,6 +1,6 @@
-"""카드 없는 취소·확인 말 (2026-12-01 자율성 ③ 남은 메모 ①, SCR-AIM-012·004 공통)
-- 떠 있는 카드 없이 "아니 취소" : LLM이 글로 "drop_card"라고 답하면 그 글을 내보내지 않음(방 1827)
-- 카드 없이 run_card·drop_card를 고르거나 글이 도구 이름뿐이면 안내 초안을 LLM이 앞 대화에 맞게
+"""카드 없는 취소/확인 말
+- 떠 있는 카드 없이 "아니 취소" : LLM이 글로 "drop_card"라고 답하면 그 글을 내보내지 않음
+- 카드 없이 run_card/drop_card를 고르거나 글이 도구 이름뿐이면 안내 초안을 LLM이 앞 대화에 맞게
   다시 씀 : 이미 취소했으면 취소했다고, 이미 저장됐으면 지워 달라고(NO_CARD_NOTE)
 - 카드가 떠 있으면 drop_card는 그대로 카드를 버림"""
 
@@ -90,7 +90,7 @@ def test_카드가_떠_있으면_drop_card는_그대로_카드를_버려야_한�
 
     assert done["execute"] is False
     assert done.get("action") is None
-    # 2026-12-01 남은 메모 2 ① : 말 취소 글 뒤에 버튼 취소와 같은 '취소됨 —' 결과 줄
+    # 말 취소 글 뒤에 버튼 취소와 같은 '취소됨 —' 결과 줄
     first, *dropped = done["message"]["cnvrsCn"].split("\n")
     assert first == "지정하지 않았어요."
     assert dropped and all(line.startswith("취소됨 — ") for line in dropped)
@@ -142,7 +142,7 @@ def test_한글로_시작하는_글은_첫_조각만_읽고_넘겨야_한다():
     assert seen == ["네, "]
 
 
-# 2026-12-01 남은 메모 2 ① : 말 취소도 '취소됨 —' 결과 줄을 남김(다음 "아니 취소"가 봄, 방 1893)
+# 말 취소도 '취소됨 —' 결과 줄을 남김(다음 "아니 취소"가 봄)
 
 
 class ContextAgent(FakeToolAgent):

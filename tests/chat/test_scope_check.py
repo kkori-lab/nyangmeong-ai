@@ -1,4 +1,4 @@
-"""바로 답 범위 판정(SCR-AIM-004 ③, 2026-11-29) : 도구 없이 글로 답한 턴만 범위를 한 번 더 묻는다"""
+"""바로 답 범위 판정 : 도구 없이 글로 답한 턴만 범위를 한 번 더 물음"""
 
 import asyncio
 import contextlib
@@ -42,7 +42,7 @@ def test_바로_답이_범위_밖으로_판정되면_FALLBACK과_판정_글이�
 
 
 def test_바로_답이_뜻_모를_입력으로_판정되면_범위_밖이_아닌_FALLBACK이어야_한다():
-    # SCR-AIM-005 FN-AIM-005-01 : "ㅁㄴㅇㄹ ㅋㅋ"에 글로 답해도 매칭 실패 폴백(다시 입력 안내)
+    # FN-AIM-005-01 : "ㅁㄴㅇㄹ ㅋㅋ"에 글로 답해도 매칭 실패 폴백(다시 입력 안내)
     retry = "무슨 말인지 잘 모르겠어요. 다시 입력해 주세요."
     agent = FakeToolAgent(texts=("못 알아들었어요",), scope_unclear=True, scope_message=retry)
 
@@ -132,7 +132,7 @@ def test_도구를_고른_턴이면_범위_판정을_부르지_않아야_한다(
 
 
 class SlowAgent(FakeToolAgent):
-    """고르기에 지연을 두고, 판정이 끝났는지·취소됐는지 기록(범위 판정 동시 시작 ④)"""
+    """고르기에 지연을 두고, 판정이 끝났는지/취소됐는지 기록"""
 
     def __init__(self, *args, decide_delay: float = 0, **kwargs) -> None:
         super().__init__(*args, **kwargs)
@@ -264,7 +264,7 @@ def test_판정_메시지는_앞_대화와_지금_메시지를_글로만_담아�
 
 
 def test_판정_출력은_범위_여부_알_수_없음_안내_글_세_칸이어야_한다():
-    # 2026-11-30 SCR-AIM-005 : 뜻 모를 입력(unclear)을 범위 밖과 따로
+    # 뜻 모를 입력(unclear)을 범위 밖과 따로
     assert set(ScopeOutput.model_fields) == {"in_scope", "unclear", "message"}
 
 
@@ -274,7 +274,7 @@ def test_판정_system은_뜻_모를_입력을_unclear로_두게_해야_한다()
 
 
 def test_도구_규칙은_호출_표시를_글로_쓰지_않게_해야_한다():
-    # 2026-11-30 방 1588 : "[decline 도구 호출]"이 글로 저장됨
+    # "[decline 도구 호출]"이 글로 저장됨
     assert "호출 표시를 글로 쓰지 않는다" in clients.TOOL_RULES
 
 

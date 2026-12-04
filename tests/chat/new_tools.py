@@ -1,6 +1,6 @@
-"""2026-11-27 백엔드 새 도구 41개 이름 (test_catalog·test_tools가 같이 쓴다)"""
+"""백엔드 새 도구 41개 이름 (test_catalog, test_tools 공용)"""
 
-# 2026-11-27 백엔드 새 도구 41개 (사람 결정 : 다 실어서 측정)
+# 백엔드 새 도구 41개
 NEW_READ_WITHOUT_CODES = {
     "get_care_mission_progress",
     "get_health_dashboard_widgets",
@@ -40,13 +40,13 @@ NEW_ACTION_WITHOUT_CODES = {
     "draft_item_purchase",
     "draft_equipped_items",
 }
-# 2026-11-27 ② : 8080 백엔드에 설명 없이 있던 카드 3개
+# 8080 백엔드에 설명 없이 있던 카드 3개
 NEW_ACTION_WITHOUT_CODES |= {
     "draft_member_nickname_update",
     "draft_member_profile_update",
     "draft_place_bookmark",
 }
-# 2026-11-27 ③ : 백엔드 #326 (사람 결정 "전부 다 추가"). 삭제 4개는 test_catalog DELETES에도
+# 백엔드 추가분. 삭제 4개는 test_catalog DELETES에도 있음
 NEW_READ_WITHOUT_CODES |= {"check_receipt_save"}
 NEW_READ |= {"check_receipt_save", "check_expense_duplicates"}
 NEW_ACTION_WITHOUT_CODES |= {

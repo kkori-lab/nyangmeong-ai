@@ -1,12 +1,11 @@
-"""사용법 질문 평가. 실제 Anthropic API를 부른다(.env.local의 LLM_API_KEY, 비용이 든다)
+"""사용법 질문 평가, 실제 Anthropic API 호출(.env.local의 LLM_API_KEY, 비용 발생)
 
-M1 단독(키워드 색인)과 M1+LLM(실제 판정 흐름 `service.judge_tools`: 도구 고르기의 search_guide
-목차 선택을 앞에, M1을 뒤에)의 hit@1·hit@3, 범위 밖 거절, 토큰을 표로 낸다.
-답변 본문은 .cache/guide_eval/에 쓴다. 도구 목록은 테스트와 같은 가짜 Java 목록(Java 미호출).
-답변 정확도는 사람이 그 파일을 읽고 매긴다(LLM 채점 안 함).
+M1 단독(키워드 색인)과 M1+LLM(실제 판정 흐름 `service.judge_tools`)의
+hit@1/hit@3, 범위 밖 거절, 토큰을 표로 냄
+답변 본문은 .cache/guide_eval/에 쓰고 정확도는 사람이 그 파일을 읽고 매김(LLM 채점 안 함)
+도구 목록은 테스트와 같은 가짜 Java 목록(Java 미호출), pytest 수집 제외(tests/ 밖)
 
 돌리기: uv run python -m scripts.guide_eval [세트 이름, 기본 guide_eval2] [--no-answer]
-pytest 수집 제외(tests/ 밖), 테스트·CI에서 미호출(AGENTS.md 5번)
 """
 
 import asyncio
@@ -52,7 +51,7 @@ def _usage(usage) -> dict:
 
 
 class Recorder:
-    # 도구 고르기·답변 응답의 usage를 지금 문항에 모은다(AnthropicToolAgent on_usage)
+    # 도구 고르기/답변 응답의 usage를 지금 문항에 모은다(AnthropicToolAgent on_usage)
     def __init__(self) -> None:
         self.current: Row | None = None
 
@@ -157,7 +156,7 @@ def report(rows: list[Row]) -> str:
             + ", ".join(f"{r.question['id']} → {r.ids or '청크 없음'}" for r in gap_rows)
         )
     stages = defaultdict(int)
-    # 실제 흐름 기준 : M1은 search_guide를 골랐을 때만 쓰인다(이동·바로 답이면 안 씀)
+    # 실제 흐름 기준 : M1은 search_guide를 골랐을 때만 쓰인다(이동/바로 답이면 안 씀)
     for row in usage_rows:
         if row.ids and row.ids == row.m1:
             stages["M1"] += 1

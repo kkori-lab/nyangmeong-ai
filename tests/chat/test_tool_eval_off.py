@@ -1,4 +1,4 @@
-"""tool_eval --off 지름길 끄기(정규식 지름길 줄이기 ①). 외부 API 안 부름"""
+"""tool_eval --off 지름길 끄기. 외부 API 안 부름"""
 
 import argparse
 

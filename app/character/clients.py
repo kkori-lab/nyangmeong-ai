@@ -30,7 +30,7 @@ IMAGE_SIZE = "1024x1024"
 IMAGE_QUALITY = "medium"
 # 눈을 못 찾은 결과 : service의 규격 판정에서 CHARACTER_SPEC_MISMATCH
 NOT_PLACED = b""
-# 사용량 통지 종류 : 캐릭터 패키지의 OpenAI 호출 전부 (FN-ADM-112-01)
+# FN-ADM-112-01 : 캐릭터 OpenAI 호출 전부 사용량 통지
 USAGE_API = ExternalApi.CHARACTER
 
 T = TypeVar("T")
@@ -51,7 +51,7 @@ class CharacterRequest:
 
 @dataclass(frozen=True)
 class GeneratedCharacter:
-    """512 결과와 굽기·합성에 다시 쓸 맨몸 시트·배치값"""
+    """512 결과와 굽기/합성에 다시 쓸 맨몸 시트/배치값"""
 
     image: bytes
     sheet: bytes = b""
@@ -76,7 +76,7 @@ class CharacterClient(Protocol):
 
 @dataclass(frozen=True)
 class Rendered:
-    """맨몸 시트·서기 정면 컷과 512 배치 결과 (눈을 못 찾으면 placement 없음)"""
+    """맨몸 시트/서기 정면 컷과 512 배치 결과 (눈을 못 찾으면 placement 없음)"""
 
     sheet: bytes
     front: bytes
@@ -84,7 +84,7 @@ class Rendered:
 
 
 class OpenAICharacterClient:
-    """FN-MYP-010-08·17 : 눈 판별 -> 2×2 시트 1회 생성 -> 서기 정면 512 배치"""
+    """눈 판별, 2×2 시트 1회 생성, 서기 정면 512 배치"""
 
     def __init__(
         self,
@@ -99,7 +99,7 @@ class OpenAICharacterClient:
         self._usage = usage
 
     async def _in_thread(self, fn: Callable[..., T], *args: Any) -> T:
-        """동기 SDK를 스레드에서 실행 -> 돌아온 뒤 모은 호출 통지 (스레드엔 이벤트 루프 없음)"""
+        """동기 SDK를 스레드에서 실행, 돌아온 뒤 호출 통지 모음 (스레드엔 이벤트 루프 없음)"""
         calls: list[ExternalCall] = []
         try:
             return await asyncio.to_thread(fn, *args, calls)
@@ -210,7 +210,7 @@ class OpenAICharacterClient:
     def _describe_item(
         self, image: bytes, regn_cd: str, item_nm: str, calls: list[ExternalCall]
     ) -> str:
-        """FN-ADM-070-02 : 아이템 그림 -> 굽기 지시 한 문장"""
+        """아이템 그림으로 굽기 지시 한 문장 생성"""
         try:
             png = engine.normalize_item_image(image)
             answer = self._ask_vision(
@@ -234,7 +234,7 @@ class OpenAICharacterClient:
     def _draw_item(
         self, image: bytes, regn_cd: str, item_nm: str, calls: list[ExternalCall]
     ) -> bytes:
-        """FN-ADM-070-02 : 실사 아이템 사진 -> 단색 배경 픽셀 아이템 그림 (배경 떼기는 service)"""
+        """실사 아이템 사진으로 단색 배경 픽셀 아이템 그림 생성 (배경 떼기는 service)"""
         try:
             # 순서 고정 : 프롬프트가 첫 그림을 화풍 기준, 마지막 그림을 사진으로 지칭
             refs = [
@@ -249,8 +249,10 @@ class OpenAICharacterClient:
     def render(
         self, request: CharacterRequest, calls: list[ExternalCall] | None = None
     ) -> Rendered:
-        """동기 SDK·이미지 처리 전체 (샘플 검증 스크립트도 사용)
-        calls : 외부 호출 통지를 모을 목록, 없으면 버림"""
+        """동기 SDK 호출과 이미지 가공 전체 (샘플 검증 스크립트도 사용)
+
+        - calls : 외부 호출 통지를 모을 목록, 없으면 버림
+        """
         calls = [] if calls is None else calls
         try:
             species = engine.species_of(request.pet_se_cd)
@@ -268,7 +270,7 @@ class OpenAICharacterClient:
             front.save(buffer, "PNG")
             return Rendered(sheet, buffer.getvalue(), canvas.place(front))
         except Exception as exc:
-            # 예외 본문 제외 : 요청 번호·내부 경로 포함 가능
+            # 예외 본문 제외 (요청 번호, 내부 경로 포함 가능)
             logger.error("캐릭터 생성 실패: %s", type(exc).__name__)
             raise CharacterApiError from exc
 

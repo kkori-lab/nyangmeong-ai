@@ -54,7 +54,7 @@ def make_repo(handler: Handler, requests: list[httpx2.Request] | None = None):
     return JavaCharacterJobRepository(client, SETTINGS, COOKIE)
 
 
-# 호출마다 경로·메서드·쿠키 : 8개 모두 쿠키를 보낸다(Java 쿠키 인증)
+# 호출마다 경로/메서드/쿠키, 8개 모두 쿠키 전송
 
 
 def test_create_job은_쿠키와_함께_보내고_등록_정보를_돌려준다() -> None:
@@ -226,7 +226,7 @@ def test_find_sheets는_요청하지_않은_아이템을_버린다() -> None:
     assert found.failed == frozenset()
 
 
-# 오류 : 4xx 그대로, 5xx·연결 실패·응답 모양 불일치 502
+# 오류 : 4xx 그대로, 5xx/연결 실패/응답 모양 불일치 502
 
 
 def test_4xx는_본문과_함께_그대로_올린다() -> None:
@@ -284,7 +284,7 @@ def test_시트_파일이_비어_있으면_502() -> None:
     assert caught.value.http_code == 502
 
 
-# FN-MYP-011-06 : /preview가 Java 판정을 그대로 돌려준다
+# FN-MYP-011-06 : /preview는 Java 판정 그대로 반환
 
 
 def png() -> bytes:

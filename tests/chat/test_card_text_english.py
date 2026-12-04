@@ -1,4 +1,4 @@
-"""카드 다시 쓴 글의 영어 메타 글 막기 (SCR-AIM-012, 검증 1회차 실측 2026-11-30)
+"""카드 다시 쓴 글의 영어 메타 글 막기
 - "Oops, I must not mention the English field name." 같은 글은 대조 실패로 한 번 더 쓰게"""
 
 import pytest

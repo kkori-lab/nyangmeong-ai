@@ -1,6 +1,6 @@
-"""쓰기 카드 글 LLM으로 (SCR-AIM-004 ⑤, 2026-11-29)
-- 확인 카드 글·바로 실행 글 : 고정 글을 초안으로 LLM이 다시 쓴 글을 저장
-- 빈 글·장애(None)·값 대조 실패면 한 번 더 쓰게, 그래도·시간 초과면 카드 요약 줄만(2026-11-30)
+"""쓰기 카드 글 LLM으로
+- 확인 카드 글/바로 실행 글 : 고정 글을 초안으로 LLM이 다시 쓴 글을 저장
+- 빈 글/장애(None)/값 대조 실패면 한 번 더 쓰게, 그래도/시간 초과면 카드 요약 줄만
 - 반복 쓰기 확인 글은 LLM을 부르지 않음. 턴 기록 태그는 고정 초안 기준"""
 
 import asyncio
@@ -33,7 +33,7 @@ class RewriteAgent(FakeToolAgent):
         self.rewrite = rewrite
 
     async def card_text(self, messages, draft, cards, run, note=None):
-        # note : 삭제가 아닌 확인 카드 글 지시(추가-3) 등
+        # note : 삭제가 아닌 확인 카드 글 지시 등
         self.card_texts.append((draft, cards, run))
         self.card_notes.append(note)
         return self.rewrite(draft)
@@ -84,7 +84,7 @@ def test_확인_카드_턴은_LLM이_다시_쓴_글을_저장해야_한다(clien
 
 
 def test_LLM_글이_없으면_한_번_더_쓰고_그래도_없으면_카드_요약_줄만_저장해야_한다(client, java):
-    # 2026-11-30 사람 "고정 문구는 없애자" : 고정 글 대신 다시 쓰기 1회, 그래도 없으면 요약 줄만
+    # 고정 글 대신 다시 쓰기 1회, 그래도 없으면 요약 줄만 남김
     agent = FakeToolAgent(HEALTH, WEIGHT_RAW, card_echo=False)
 
     done, saved = _turn(client, java, agent, ASK_SAID)
@@ -128,7 +128,7 @@ def test_초안의_숫자가_빠진_LLM_글이_두_번이면_카드_요약_줄�
 
 
 def test_확인_말이_빠진_확인_카드_글도_삭제가_아니면_LLM_글을_저장해야_한다(client, java):
-    # 2026-11-30 자율성 ② 추가-3 : 따옴표 확인 말 강제는 삭제 카드만(전에는 고정 글)
+    # 따옴표 확인 말 강제는 삭제 카드만 적용
     agent = RewriteAgent(lambda draft: draft.replace("'등록해 줘'라고 말해", "말해"))
 
     _, saved = _turn(client, java, agent, ASK_SAID)
@@ -142,8 +142,8 @@ def test_확인_말이_빠진_확인_카드_글도_삭제가_아니면_LLM_글�
 def test_이렇게_할까요_틀_문장으로_쓴_확인_카드_글이_두_번이면_카드_요약_줄만_저장해야_한다(
     client, java
 ):
-    # 2026-11-30 추가-1 : 고정 틀 첫 줄을 없앴으므로 LLM 글도 틀 문장이면 다시 쓰게
-    # 그래도 틀 문장이면 요약 줄만
+    # LLM 글도 틀 문장이면 다시 쓰게
+    # 그래도 틀 문장이면 요약 줄만 남김
     agent = RewriteAgent(lambda draft: "까미 일정을 이렇게 등록할까요?\n" + draft)
 
     _, saved = _turn(client, java, agent, ASK_SAID)
@@ -154,7 +154,7 @@ def test_이렇게_할까요_틀_문장으로_쓴_확인_카드_글이_두_번�
 
 
 def test_같은_쓰기_반복_확인_글도_LLM이_다시_써야_한다(client, java, monkeypatch):
-    # 2026-11-30 자율성 ② 추가-2 C : 반복 안내 글도 고정 글 대신 LLM 글(전에는 LLM을 부르지 않음)
+    # 반복 안내 글도 고정 글 대신 LLM 글
     monkeypatch.setenv("AGENT_STATE_KEY", KEY)
     get_settings.cache_clear()
     room = _saved_once(client, java)
@@ -206,7 +206,7 @@ def test_LLM_글이어도_턴_기록_태그는_고정_초안으로_찍어야_한
     assert "missing_fields" in record.tags
 
 
-# 2026-11-30 추가-2 : 값 대조는 한국어 날짜·시각도 같은 값
+# 값 대조는 한국어 날짜/시각도 같은 값
 # READ 뒤 카드 글은 모자라면 고정 글 덧붙임
 DEL_DRAFT = "초코 건강 일지 삭제 — 11-25(수) 09:13 · 체중 · 4.9kg\n삭제할게요."
 
@@ -269,7 +269,7 @@ def test_READ_뒤_카드_글이_값을_담으면_덧붙이지_않아야_한다(c
 
 
 def test_카드라는_말이_든_확인_카드_글이_두_번이면_카드_요약_줄만_저장해야_한다(client, java):
-    # 2026-11-30 추가-3 : 회원은 "카드"를 모름, 초안에 없는 "카드"가 들면 다시 쓰게
+    # 회원은 "카드"를 모름, 초안에 없는 "카드"가 들면 다시 쓰게
     agent = RewriteAgent(lambda draft: draft + "\n알려 주시면 확인 카드로 보여 드릴게요.")
 
     _, saved = _turn(client, java, agent, ASK_SAID)
@@ -279,7 +279,7 @@ def test_카드라는_말이_든_확인_카드_글이_두_번이면_카드_요�
     assert "카드" not in saved
 
 
-# 2026-12-01 남은 메모 2 ② : '이대로 …할까요?'도 틀 물음, 확인 카드 글의 '…할게요'도 막음
+# '이대로 …할까요?'도 틀 물음, 확인 카드 글의 '…할게요'도 막음
 
 
 @pytest.mark.parametrize(

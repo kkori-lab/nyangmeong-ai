@@ -9,8 +9,8 @@ from tests.chat.test_read_tools import ANSWER, FakeToolReader, payload, use_read
 from tests.chat.test_register import CHOCO
 from tests.chat.test_tools import room_of, row_of, use_agent
 
-# 한 메시지 여러 일 ① (2026-11-13) : 한 턴 도구 최대 TOOL_LIMIT번(에이전트 ②)
-# 결과 뒤 이동·사용법은 바로가기
+# 한 메시지 여러 일 : 한 턴 도구 최대 TOOL_LIMIT번
+# 결과 뒤 이동/사용법은 바로가기
 
 CHECKUPS = "/api/pets/1/checkups"
 
@@ -88,7 +88,7 @@ def test_READ_3번_뒤에도_쓰기_카드는_한_번_고를_수_있어야_한�
     _, evs = _send(client, java, agent, "산책 완료 체크하고 병원비랑 검진도 알려 줘", reader)
 
     assert len(reader.calls) == 3
-    # 키가 늘 있어 동사형 명령은 바로 실행 안내(ACTION_RUN_SHOWN), 두 흐름 공통 앞부분만 본다
+    # 키가 늘 있어 동사형 명령은 바로 실행 안내(ACTION_RUN_SHOWN), 두 흐름 공통 앞부분만 검사
     assert agent.results[3].startswith("확인 카드를 만듦")
     action = evs[-1][1]["action"]
     assert action["tool"] == "draft_care_completion"
@@ -200,7 +200,7 @@ def test_결과_뒤_이동을_골라도_확인_카드가_나가는_턴은_바로
     assert done["shortcut"] is None
 
 
-# 사용법을 먼저 고른 섞인 메시지 : 사용법 답변에도 결과 뒤 도구(추가-5)
+# 사용법을 먼저 고른 섞인 메시지 : 사용법 답변에도 결과 뒤 도구
 
 
 def test_사용법을_먼저_골라도_결과_뒤_읽기_도구로_함께_물은_기록을_읽어야_한다(client, java):

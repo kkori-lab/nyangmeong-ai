@@ -1,5 +1,5 @@
-"""대화창 가계부 영수증 지출 등록 카드 (SCR-AIM-013 expense-card, 2026-11-27 추가 요청)
-- image-intent EXPENSE_RECEIPT -> /ai/receipts(가계부 AIMC0027) -> POST …/{방}/expense-card
+"""대화창 가계부 영수증 지출 등록 카드
+- image-intent EXPENSE_RECEIPT, /ai/receipts(가계부 AIMC0027) 뒤 POST …/{방}/expense-card
 - 결과 요약 AI 메시지 + 지출 등록 확인 카드(draft_expense), 카드는 저장하지 않음"""
 
 import pytest
@@ -86,12 +86,12 @@ def test_인식_결과로_지출_등록_카드를_준다(client, java):
     # recptAmt는 이미 할인 뒤 결제 금액
     assert values["lines"][0]["expndAmt"] == 33000
     assert values["lines"][0]["petSn"] == CHOCO
-    # 입력 방법은 코드 목록의 "OCR" (추가-2)
+    # 입력 방법은 코드 목록의 "OCR"
     assert values["expndInptMthCd"] == "MYPC0020"
     assert action["missing"] == []
     assert data["noCardReason"] is None
     text = data["messages"][0]["cnvrsCn"]
-    # 2026-11-30 자율성 ② : 틀 문장 없이 요약 줄 다음 확인 말 안내
+    # 틀 문장 없이 요약 줄 다음 확인 말 안내
     assert text.startswith("가계부 영수증 분석 — 사료왕, 11월 26일, 33,000원\n맞으면 ")
     assert "할까요?" not in text and "적을까요?" not in text
     assert saved(java, room) == [(ROLE_AI, text)]
@@ -183,7 +183,7 @@ def test_남의_대화는_404(client, java):
     assert res.status_code == 404
 
 
-# 입력 방법 (추가-2) : OCR 코드, 대화로 고쳐도 유지
+# 입력 방법 : OCR 코드, 대화로 고쳐도 유지
 
 
 @pytest.fixture

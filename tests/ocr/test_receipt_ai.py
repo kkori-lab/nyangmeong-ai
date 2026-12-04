@@ -38,7 +38,7 @@ def fake_auth_check(request: httpx2.Request) -> httpx2.Response:
 
 
 class FakeOcr:
-    """behavior: ok·empty·error·slow. 받은 이미지는 calls에 기록"""
+    """behavior: ok/empty/error/slow. 받은 이미지는 calls에 기록"""
 
     def __init__(self, behavior: str = "ok", delay: float = 0.0) -> None:
         self.behavior = behavior
@@ -99,7 +99,7 @@ def post(client: TestClient, content: bytes = PNG, name: str = "r.png", **kwargs
     return client.post(URL, files={"file": (name, content)}, data=data, headers=headers)
 
 
-# 성공·응답 모양
+# 성공/응답 모양
 
 
 def test_분석_결과는_recptSn과_ocr로_감싼다(
@@ -285,7 +285,7 @@ def test_Java_원본_저장이_실패하면_OCR을_부르지_않는다(app, ocr:
     assert ocr.calls == []
 
 
-# 서비스 흐름 : 중복 차단·취소(연결 끊김)
+# 서비스 흐름 : 중복 차단/취소(연결 끊김)
 
 
 async def _never_disconnected() -> bool:
@@ -307,7 +307,7 @@ def _analyze(ocr: FakeOcr, repo: FakeReceiptRepository, mbr_sn: int = 7, disconn
 
 
 def test_같은_회원의_분석이_진행_중이면_409_OCR_IN_PROGRESS() -> None:
-    # FN-AIM-008-06·013-04 : 중복 요청 차단
+    # FN-AIM-008-06, FN-AIM-013-04 : 중복 요청 차단
     repo = FakeReceiptRepository()
     ocr = FakeOcr(delay=0.1)
 
@@ -374,7 +374,7 @@ def test_연결이_끊기면_분석을_멈추고_취소를_보고한다(monkeypa
     assert asyncio.run(_analyze(FakeOcr(), repo)).recpt_sn == 2
 
 
-# FN-AIM-013-04 : 요청 출처 'AI 대화창'(AIMC0031, 2026-10-29 신설)
+# FN-AIM-013-04 : 요청 출처 'AI 대화창'(AIMC0031)
 
 
 def test_AI_대화창_출처로_분석하면_Java에_그_출처로_저장한다(
@@ -398,7 +398,7 @@ def test_다른_그룹_코드는_400이고_Java_OCR을_부르지_않는다(
     assert ocr.calls == []
 
 
-# FN-MYP-031-05 : 요청 출처 '가계부'(AIMC0027), 반려동물은 확인 모달에서 고름
+# FN-MYP-031-05 : 요청 출처 '가계부'(AIMC0027), 반려동물은 확인 모달에서 선택
 
 
 def test_가계부_출처는_petSn_없이_분석하고_반려동물_없이_Java에_저장한다(

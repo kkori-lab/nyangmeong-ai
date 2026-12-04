@@ -14,7 +14,7 @@ class EyeFinding(_Camel):
 
 
 class EyeAnalysisResponse(_Camel):
-    # docs/api/eyelesion.md EyeAnalysisResponse
+    # EyeAnalysisResponse
     rslt: str
     grade: str | None = None
     findings: list[EyeFinding] = []

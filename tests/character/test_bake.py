@@ -108,7 +108,7 @@ def test_validate_머리는_착용_컷만_있으면_통과():
     bake.validate(sheet(), sheet(hat=True), bake.REGN_HEAD)
 
 
-# FN-MYP-011-01·FN-MYP-010-13 : 합성
+# FN-MYP-011-01, FN-MYP-010-13 : 합성
 def test_render_맨몸은_512_규격():
     assert matches_spec(compose.render(sheet(), LAYOUT, {}))
 
@@ -256,7 +256,7 @@ def test_put_first_앞으로_올리고_굽는_중이면_넣지_않는다():
     assert not queue._tasks
 
 
-# 어두운 털 : 추가-4
+# 어두운 털
 DARK = (30, 30, 30, 255)
 WHITE = (250, 250, 250, 255)
 
@@ -353,7 +353,7 @@ def test_굽기_입력은_어두운_털이면_밝힌_시트():
     assert 3 in repo.jobs[1].item_sheets
 
 
-# 착용 지시 : 추가-6
+# 착용 지시
 @pytest.mark.parametrize(
     ("item_id", "phrase"),
     [
@@ -366,7 +366,7 @@ def test_build_wear_prompt_부위별_착용_지시(item_id: str, phrase: str):
     assert phrase in engine.build_wear_prompt("cat", fake_item(item_id))
 
 
-# 시간 기록 : 추가-5
+# 시간 기록
 def test_굽기_시간과_시도_횟수를_남긴다(caplog: pytest.LogCaptureFixture):
     caplog.set_level("INFO", "app.character.service")
     run(BakeClient(flaky=frozenset({2})), Repo())
@@ -381,7 +381,7 @@ def test_합성_구간별_시간을_남긴다(caplog: pytest.LogCaptureFixture):
     assert "합성 시간: 아이템 1개" in caplog.text
 
 
-# 그림 참고 굽기 (설계 9절, Java 계약은 백엔드 PR #232)
+# 그림 참고 굽기
 ITEMS_BASE = "http://backend.test/internal/ai/items"
 BY_IMAGE = engine.BakeItem(1, BODY, None, True)
 BY_HINT = engine.BakeItem(2, BODY, "a green knitted dog sweater")
@@ -418,7 +418,7 @@ class ImageRepo(FakeCharacterJobRepository):
 
 
 def bake_row(item_sn: int, regn_cd: str, hint: str | None, by_image: bool) -> dict:
-    """Java BakeItemSummary 한 행 (atchFileSn은 Python이 읽지 않는다)"""
+    """Java BakeItemSummary 한 행 (atchFileSn은 Python이 안 읽음)"""
     return {
         "itemSn": item_sn,
         "regnCd": regn_cd,
@@ -486,7 +486,7 @@ def test_아이템_그림_받기_실패는_굽지_않고_굽기_실패로_보고
 
 # FN-ADM-070-02 : 전체 굽기도 같은 경로
 def batch_edit(item: engine.BakeItem) -> dict:
-    """캐릭터 1개를 전체 굽기 한 묶음으로 굽고 images.edit 호출을 돌려준다"""
+    """캐릭터 1개 전체 굽기 후 images.edit 호출 반환"""
     repo = ImageRepo()
     repo.jobs[1] = SavedJob(CharacterJob(1, "PETC0001"), 3, sheet=sheet(), layout=LAYOUT)
     fake = FakeImagesOpenAI(sheet(body=True))

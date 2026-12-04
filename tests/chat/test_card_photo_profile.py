@@ -1,4 +1,4 @@
-"""프로필 사진 카드의 빈 사진 칸 (2026-12-03 frontend-67 ②, 검증 1회차)
+"""프로필 사진 카드의 빈 사진 칸
 - 실제 Java 도구 목록처럼 profilePhoto는 required false라 missing에 안 듦
   바꿀 값이 사진뿐이면 빈 칸으로 셈
 - 사진이 붙은 실행 글에 사진을 올려 달라는 말은 다시 쓰게"""
@@ -27,7 +27,7 @@ PROFILE = "draft_member_profile_update"
 
 
 def confirm_profile(client, java, files: list[str] | None, values: dict | None = None) -> dict:
-    # 실제 Java 도구 목록처럼 profilePhoto는 required false (2026-12-03 검증 1회차)
+    # 실제 Java 도구 목록처럼 profilePhoto는 required false
     room = room_of(client, java, pet_sn=CHOCO)
     action: dict = {"tool": PROFILE, "input": values or {}}
     if files is not None:

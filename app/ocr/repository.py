@@ -11,7 +11,7 @@ from app.core.config import Settings, get_settings
 from app.core.image import detect_image_type
 from app.ocr.schemas import ReceiptOcrResponse
 
-# Java 영수증 내부 API (정본은 백엔드 docs/api/receipt.md, 백엔드 PR #64)
+# Java 영수증 내부 API
 RECEIPTS_PATH = "/internal/ai/receipts"
 REQUESTED_WITH_HEADER = "X-Requested-With"
 
@@ -25,7 +25,7 @@ class ReceiptStatus(StrEnum):
     CANCELED = "CANCELED"  # 취소
 
 
-# 인식 결과(ocr) 동봉 상태 : 일시 오류·취소는 Java가 ocr 무시
+# 인식 결과(ocr) 동봉 상태 : 일시 오류/취소는 Java가 ocr 무시
 _WITH_RESULT = frozenset({ReceiptStatus.RECOGNIZED, ReceiptStatus.UNRECOGNIZED})
 
 
@@ -44,8 +44,8 @@ class _OriginalResponse(BaseModel):
 
 
 class JavaReceiptRepository:
-    # 회원 판정은 Java(브라우저 Cookie) : 4xx(PET_ACCESS_DENIED·FILE_TOO_LARGE 등) 그대로 전달,
-    # 연결 실패·5xx·응답 모양 불일치는 502
+    # 회원 판정은 Java(브라우저 Cookie) : 4xx(PET_ACCESS_DENIED, FILE_TOO_LARGE 등) 그대로 전달,
+    # 연결 실패/5xx/응답 모양 불일치는 502
     def __init__(self, client: httpx2.AsyncClient, settings: Settings, cookie: str | None) -> None:
         self._client = client
         self._settings = settings
@@ -57,9 +57,9 @@ class JavaReceiptRepository:
     async def save_original(
         self, image: bytes, file_name: str, pet_sn: int | None, src_cd: str
     ) -> int:
-        # FN-AIM-008-09·010-06·013-08 : Java가 원본 파일과 RECPT(분석중) 생성
+        # FN-AIM-008-09, FN-AIM-010-06, FN-AIM-013-08 : Java가 원본 파일과 RECPT(분석중) 생성
         content_type = f"image/{detect_image_type(image)}"
-        # Python 요청의 ocrRqstSrcCd -> Java 이름 ocrDmndSrcCd
+        # Python 요청의 ocrRqstSrcCd는 Java에서 ocrDmndSrcCd
         form = {"ocrDmndSrcCd": src_cd}
         # FN-MYP-031-05 : 가계부 출처는 반려동물 없이 저장
         if pet_sn is not None:
@@ -81,7 +81,7 @@ class JavaReceiptRepository:
     async def report_result(
         self, recpt_sn: int, status: ReceiptStatus, result: ReceiptOcrResponse | None
     ) -> None:
-        # FN-AIM-008-07·010-01·013-04 : 인식·0건·일시 오류·취소 모두 보고
+        # FN-AIM-008-07, FN-AIM-010-01, FN-AIM-013-04 : 인식, 0건, 일시 오류, 취소 모두 보고
         ocr = None
         if status in _WITH_RESULT and result is not None:
             ocr = result.model_dump(mode="json", by_alias=True)

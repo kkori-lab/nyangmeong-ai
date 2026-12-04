@@ -18,7 +18,7 @@ def java() -> MessageJava:
 
 @pytest.fixture
 def spies(client):
-    # FN-AIM-013-02 : 영수증 결과 저장은 의도 판정·답변 생성(도구 고르기) 미호출
+    # FN-AIM-013-02 : 영수증 결과 저장은 의도 판정/답변 생성(도구 고르기) 미호출
     agent = FakeToolAgent(fail=True)
     client.app.dependency_overrides[clients.get_tool_agent] = lambda: agent
     return agent

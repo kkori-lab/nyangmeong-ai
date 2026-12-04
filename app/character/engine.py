@@ -1,7 +1,7 @@
-"""사진 정규화·프롬프트·2×2 시트 분할
+"""사진 정규화, 프롬프트, 2×2 시트 분할
 
-- pixel-dog-generator `pipeline/chibi-style`(138f722)의 `chibi.py`·`pipeline.py`에서 옮긴 코드
-- 외부 호출 없음. 호출은 `clients.py`
+- pixel-dog-generator `pipeline/chibi-style`(138f722)에서 옮긴 코드
+- 외부 호출 없음, 호출은 `clients.py`
 """
 
 import io
@@ -32,7 +32,7 @@ _ITEM_SLOT_TEXT = {
 }
 BAKE_REGIONS = frozenset(_ITEM_SLOT_TEXT)
 BAKE_HINT_MAX = 150
-# 부위별 착용 지시 : 엔진 CHIBI_WEAR_SLOT. 머리 착용 컷은 합성 바탕이라 귀까지 지시로 가림
+# 부위별 착용 지시, 머리는 합성 바탕이라 귀까지 가림
 _WEAR_SLOT = {
     "MYPC0001": "ONE {hint} on its head in all four figures, pulled down over the ears so "
     "the ears are completely hidden under it - no ear sticks out",
@@ -43,8 +43,8 @@ _WEAR_SLOT = {
     "head like a hat in all four figures - never folded down at the neck, the chest "
     "or the back - with both ears sticking out through it and fully visible, and the "
     "face stays uncovered; if the item has no hood, the head stays uncovered",
-    # 의상 : 합성에서 의상 레이어가 귀를 지울 수 없어 후드도 귀를 내놓음
-    # 가방(지시에 backpack이 있을 때) : 정면 컷만 합성하므로 정면에서 끈·가방이 보이게
+    # 후드도 귀를 내놓음 (합성에서 의상 레이어가 귀를 지울 수 없음)
+    # backpack 지시는 정면에서 끈과 가방이 보이게 (정면 컷만 합성)
     # 사람처럼 어깨에 메지 않는 강아지 백팩
     "MYPC0005": "ONE {hint} in all four figures, worn the way a dog wears a backpack and never "
     "like a person: the bag sits ON TOP of the back, covering only the back from "
@@ -68,7 +68,7 @@ _WEAR_SLOT = {
     "other, and they never run along the outer outline of the body, and the bag's "
     "two ends peek out a little past the body outline on the left and the right",
 }
-# 가방 지시에 backpack이 없으면 크로스백 : 백팩 문장과 섞으면 끈 두 개에 가방을 단 모양
+# backpack이 없으면 크로스백 (백팩 문장과 섞이면 끈이 두 개)
 _WEAR_SLOT_CROSSBODY = (
     "ONE {hint} in all four figures, worn across the body, always on the SAME side: "
     "in the front views the bag hangs on the RIGHT side of the picture, at the front "
@@ -84,7 +84,7 @@ _WEAR_SLOT_CROSSBODY = (
     "backpack's two straps; in the side views the bag hangs at the side of the body; "
     "it never sits on the back"
 )
-# 그림 참고 굽기 (설계 9절) : 생김새는 마지막 그림이 전하고 부위 문장은 착용 방식만 지시
+# 그림 참고 굽기는 부위 문장이 착용 방식만 지시
 _REF_HEAD = (
     "Two images are given. The FIRST image is the character sheet to edit. The LAST image "
     "is only a reference picture of the item to wear: copy how the item looks, never its "
@@ -93,7 +93,7 @@ _REF_HEAD = (
 _REF_HINT = (
     "item exactly like the one shown in the LAST image (same colors, pattern, material and shape)"
 )
-# 목 문장은 그림 참고에만 : 굽기 지시 아이템은 지시 안에 착용 방식이 있어 겹침
+# 목 문장은 그림 참고에만 (굽기 지시에 착용 방식이 이미 있음)
 # 가방은 그림 참고면 늘 백팩
 _REF_WEAR_SLOT = _WEAR_SLOT | {
     "MYPC0003": "ONE {hint} around its neck in all four figures: a snug band circling the "
@@ -135,7 +135,7 @@ SHEET_PX = 1024
 BG_THRESHOLD = 55
 # 5번째 덩어리가 이 비율 이상이면 떨어진 신체 조각 의심
 BLOB_AMBIGUOUS = 0.25
-# 작고 배경색인 구멍만 투명 유지 : 모자·귀 사이에 갇힌 배경
+# 작은 배경색 구멍만 투명 유지 (모자와 귀 사이에 갇힌 배경)
 POCKET_MAX_FRAC = 0.02
 POCKET_MIN_PX = 16
 POCKET_BG_SHARE = 0.9
@@ -144,7 +144,7 @@ FRINGE_BG_CHROMA = 128
 FRINGE_T_MIN = 0.2
 FRINGE_T_MAX = 1.3
 FRINGE_DIST = 40
-# FN-ADM-070-02 : 픽셀 아이템 그림 (상점 이미지) 정사각 크기·여백
+# FN-ADM-070-02 : 픽셀 아이템 그림의 정사각 크기와 여백
 ITEM_PX = 256
 ITEM_PAD = 16
 # 배경을 떼고 남은 화소가 이 비율보다 적으면 그림 없음
@@ -211,9 +211,8 @@ class Cut:
 
 @dataclass(frozen=True)
 class BakeItem:
-    """FN-MYP-011-01 : Java ITEM의 굽기 대상 (지시 문장은 관리자 등록값)
-
-    - by_image면 아이템 그림을 참고로 굽고 bake_hint는 쓰지 않음
+    """[굽기 대상] Java ITEM, 지시 문장은 관리자 등록값
+    - by_image면 아이템 그림을 참고로 굽고 bake_hint는 안 씀
     """
 
     item_sn: int
@@ -227,10 +226,10 @@ def species_of(pet_se_cd: PetSeCd) -> str:
 
 
 def normalize_photo(raw: bytes) -> bytes:
-    """FN-MYP-010-08 : 회전 적용·EXIF 제거·크기 제한 PNG"""
+    """회전 적용, EXIF 제거, 크기 제한 PNG"""
     image = Image.open(io.BytesIO(raw))
     image.load()
-    # EXIF를 지우기 전에 회전 적용 : 누운 사진 방지
+    # EXIF 제거 전에 회전 적용
     image = ImageOps.exif_transpose(image).convert("RGB")
     image.thumbnail((PHOTO_LONG_EDGE, PHOTO_LONG_EDGE), Image.LANCZOS)
     buffer = io.BytesIO()
@@ -239,7 +238,7 @@ def normalize_photo(raw: bytes) -> bytes:
 
 
 def normalize_item_image(raw: bytes) -> bytes:
-    """FN-ADM-070-02 : 투명 배경은 흰 바탕, 크기 제한 PNG"""
+    """투명 배경은 흰 바탕, 크기 제한 PNG"""
     image = Image.open(io.BytesIO(raw))
     image.load()
     image = ImageOps.exif_transpose(image).convert("RGBA")
@@ -268,7 +267,7 @@ def _pick(value: object, allowed: tuple[str, ...]) -> str | None:
 
 
 def parse_eyes(answer: str) -> Eyes:
-    """못 읽은 값은 기본값 : 눈 판별 때문에 생성을 실패시키지 않음"""
+    """못 읽은 값은 기본값 (눈 판별로 생성을 실패시키지 않음)"""
     found = re.search(r"\{.*\}", answer, re.S)
     try:
         parsed = json.loads(found.group(0)) if found else {}
@@ -322,7 +321,7 @@ def build_prompt(
     colr_nm: str | None = None,
     chrc_cn: str | None = None,
 ) -> str:
-    """FN-MYP-010-08 : 사진과 등록 정보(품종·털색·특징)로 생성"""
+    """사진과 등록 정보(품종, 털색, 특징)로 프롬프트 생성"""
     text = (PROMPTS / _PROMPT_FILES[species]).read_text(encoding="utf-8")
     # 등록 정보의 중괄호가 format에 걸리지 않게 format 뒤에 붙임
     return text.format(eyes=_eye_text(eyes, species)) + _registered_text(vrty_nm, colr_nm, chrc_cn)
@@ -360,7 +359,7 @@ def _fill_holes(blob: np.ndarray, rgb: np.ndarray) -> np.ndarray:
 
 
 def _defringe(mask: np.ndarray, rgb: np.ndarray) -> np.ndarray:
-    # 검정~배경색 직선 위의 화소만 바깥부터 제거 : 안쪽 같은 색 유지
+    # 검정~배경색 직선 위 화소만 바깥부터 제거 (안쪽 같은 색 유지)
     background = rgb[0, 0].astype(float)
     if background.max() - background.min() < FRINGE_BG_CHROMA:
         return mask
@@ -374,7 +373,7 @@ def _defringe(mask: np.ndarray, rgb: np.ndarray) -> np.ndarray:
         if not rim.any():
             break
         mask &= ~rim
-    # 3겹보다 깊게 남은 마젠타 : 바깥에서 이어진 진한 화소만 제거
+    # 3겹보다 깊은 마젠타는 바깥에서 이어진 진한 화소만 제거
     strong = mask & (t >= FRINGE_STRONG_T) & (t <= FRINGE_T_MAX) & (distance <= FRINGE_STRONG_DIST)
     seeds = strong & ndimage.binary_dilation(~mask, iterations=FRINGE_REACH)
     return mask & ~ndimage.binary_propagation(seeds, mask=strong)
@@ -395,7 +394,7 @@ def stand_front(sheet_png: bytes) -> Image.Image:
 def stand_front_cut(sheet_png: bytes) -> Cut:
     """2×2 시트(윗줄 앉기, 아랫줄 서기 / 왼쪽 정면, 오른쪽 옆모습)의 서기 정면 컷과 시트 위 위치
 
-    - 칸을 고정 분할하지 않음 : 옆모습 코가 가운데 선을 넘는 경우가 많음
+    - 칸을 고정 분할하지 않음, 옆모습 코가 가운데 선을 넘는 경우가 많음
     """
     rgb, alpha = _load(sheet_png)
     if alpha is not None:
@@ -440,7 +439,7 @@ def build_wear_prompt(species: str, item: BakeItem, by_image: bool = False) -> s
         wear = _REF_WEAR_SLOT.get(item.regn_cd, "{hint}").format(hint=_REF_HINT)
         body = template.format(species=species, wear=wear)
         return f"{_REF_HEAD}\n{body.replace('The image', 'The FIRST image', 1)}"
-    # 지시 문장의 dog : 강아지 기준으로 쓴 아이템의 종 치환
+    # 강아지 기준 아이템 문장의 dog를 종에 맞게 치환
     hint = (item.bake_hint or "").replace("dog", species)
     wear = _wear_slot(item.regn_cd, hint).format(hint=hint)
     return template.format(species=species, wear=wear)
@@ -453,7 +452,7 @@ def item_hint_question(regn_cd: str, item_nm: str) -> str:
 
 
 def parse_bake_hint(answer: str) -> str | None:
-    """비전 답변 첫 줄 -> 굽기 지시 (비거나 너무 길면 None)"""
+    """비전 답변 첫 줄을 굽기 지시로 변환 (비거나 너무 길면 None)"""
     lines = [line.strip() for line in answer.strip().splitlines() if line.strip()]
     if not lines:
         return None
@@ -474,9 +473,9 @@ def item_pixel_prompt(regn_cd: str, item_nm: str) -> str:
 
 
 def cut_item(drawn_png: bytes) -> bytes:
-    """FN-ADM-070-02 : 단색 배경 그림 -> 배경 투명, 아이템만 가운데 둔 ITEM_PX 정사각 PNG
+    """단색 배경 그림을 배경 투명, 아이템 가운데 정렬 ITEM_PX 정사각 PNG로 변환
 
-    - 배경색과 같은 색의 구멍(안경알·가방끈 안쪽)은 크기와 관계없이 투명
+    - 배경색 구멍(안경알, 가방끈 안쪽)은 크기와 관계없이 투명
     - 도트가 뭉개지지 않게 NEAREST로 줄임
     """
     rgb, alpha = _load(drawn_png)

@@ -31,7 +31,7 @@ def message(seq: int, role: str, cn: str, cmptn: bool = True) -> ConversationMes
 
 
 def conversation(turns: int, start: int = 1) -> list[ConversationMessage]:
-    # 질문·답변 쌍 turns개, msgSeq는 start부터
+    # 질문/답변 쌍 turns개, msgSeq는 start부터
     out: list[ConversationMessage] = []
     for t in range(turns):
         out.append(message(start + len(out), ROLE_USER, f"질문{t}"))
@@ -62,7 +62,7 @@ class FakeSummarizer:
 
 
 class FakeRepo:
-    """메시지 저장·요약 저장만 기록하는 가짜 대화 저장소"""
+    """메시지 저장/요약 저장만 기록하는 가짜 대화 저장소"""
 
     def __init__(self, next_seq: int, save_fails: bool = False) -> None:
         self.next_seq = next_seq

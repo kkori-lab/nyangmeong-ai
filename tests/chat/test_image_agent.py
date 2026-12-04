@@ -1,6 +1,6 @@
-"""사진 턴 닫힌 선택지 열기 (SCR-AIM-013, 2026-11-27 추가 요청)
+"""사진 턴 닫힌 선택지 열기
 - image-intent AGENT : 사용자 "[사진] <글>"만 저장, React가 /messages를 cnvrsCn 없이 불러 에이전트로
-- 안내 글은 판단 LLM 글(reply), 빈 글·200자 초과·판단 실패면 고정 글
+- 안내 글은 판단 LLM 글(reply), 빈 글/200자 초과/판단 실패면 고정 글
 - 도구 고르기 규칙에 "[사진]" 뜻, 정규식 규칙에는 표시를 뗀 글"""
 
 import asyncio
@@ -59,7 +59,7 @@ def pairs(data: dict) -> list[tuple[str, str]]:
     return [(m["roleCd"], m["cnvrsCn"]) for m in data["messages"]]
 
 
-# 판단 프롬프트·출력
+# 판단 프롬프트/출력
 
 
 def test_판단_프롬프트에_AGENT_정의와_안내_글_규칙이_있다():
@@ -175,7 +175,7 @@ def test_AGENT_뒤_메시지_없이_부르면_사진_메시지에_답하고_파�
     action = done["action"]
     assert action["tool"] == PROFILE_TOOL
     assert action["params"]["profilePhoto"]["type"] == "file"
-    # 사용자 메시지는 새로 저장하지 않는다
+    # 사용자 메시지는 새로 저장 안 함
     users = [m for m in java.rooms[room]["messages"] if m["roleCd"] == ROLE_USER]
     assert len(users) == 1
 
@@ -201,7 +201,7 @@ def test_prepare_turn은_답할_메시지의_사진_표시를_뗀다():
     assert turn.messages[0].cnvrs_cn == "[사진] 프로필 사진 바꿔줘"
 
 
-# 도구 설명 : 파일 칸 카드는 붙인 사진을 쓰고, 반려동물 사진은 대화로 못 바꾼다
+# 도구 설명 : 파일 칸 카드는 붙인 사진을 쓰고, 반려동물 사진은 대화로 못 바꿈
 
 
 @pytest.mark.parametrize(

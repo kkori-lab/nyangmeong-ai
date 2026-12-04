@@ -14,7 +14,7 @@ class SkinFinding(_Camel):
 
 
 class SkinAnalysisResponse(_Camel):
-    # docs/api/skinlesion.md SkinAnalysisResponse
+    # SkinAnalysisResponse
     rslt: str
     grade: str | None = None
     findings: list[SkinFinding] = []

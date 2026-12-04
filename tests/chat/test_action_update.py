@@ -1,4 +1,4 @@
-"""SCR-AIM-012 2단계 쓰기 ② : 수정 확인 카드 4개 (READ -> CARD, PATCH)"""
+"""수정 확인 카드 4개 (READ -> CARD, PATCH)"""
 
 import pytest
 
@@ -78,7 +78,7 @@ def test_목록에_없는_번호로_고른_수정은_카드_없이_LLM에_찾지
 
     assert agent.results[1] == ACTION_TARGET_MISSING
     assert evs[-1][1]["action"] is None
-    # 일정 조회는 고지 READ가 아님(2026-11-11, 도구 notice)
+    # 일정 조회는 고지 READ가 아님(도구 notice)
     assert deltas(evs) == "안내서대로 답할게요."
 
 
@@ -177,7 +177,7 @@ def test_반려동물을_정하지_못하면_반려동물_정보_수정도_petCh
     ]
 
 
-# 칸 검사 보강 : @Positive·@Pattern
+# 칸 검사 보강 : @Positive/@Pattern
 
 
 @pytest.mark.parametrize(
@@ -186,7 +186,7 @@ def test_반려동물을_정하지_못하면_반려동물_정보_수정도_petCh
         {"pet_bdwg": 0},
         {"pet_bdwg": -1.5},
         {"chip_no": "abc123"},
-        # 인식칩 번호는 숫자 12자리 또는 15자리만
+        # 인식칩 번호는 숫자 12자리 또는 15자리만 허용
         {"chip_no": "1234567890123"},
         {"chip_no": "12345678901234567890"},
     ],
@@ -269,7 +269,7 @@ def test_숫자_12자리나_15자리_인식칩_번호는_카드에_싣고_결과
             "✔ 지출 수정 — 사료 · 32,000",
         ),
         ("draft_pet_update", {"petSn": CHOCO, "goalBdwg": 4.0}, "✔ 반려동물 정보 수정 — 4kg"),
-        # 바꾼 칸이 없으면 이름만
+        # 바꾼 칸이 없으면 이름만 표시
         ("draft_schedule_update", {"petSn": CHOCO, "schdlSn": 31}, "✔ 일정 수정"),
     ],
 )
@@ -302,7 +302,7 @@ def test_찾지_못함_안내는_대상_이름으로_만든다(client, java):
     assert deltas(evs) == "바꿀 지출 기록을 찾지 못했어요. 이름이나 날짜를 넣어 다시 말해 주세요."
 
 
-# 확인 카드 후속 (2026-11-20) : 수정 카드 문구, 지금 이름과 같은 petNm, 이전 카드 부정 막기
+# 확인 카드 후속 : 수정 카드 문구, 지금 이름과 같은 petNm, 이전 카드 부정 막기
 
 PET_UPDATE = "draft_pet_update"
 

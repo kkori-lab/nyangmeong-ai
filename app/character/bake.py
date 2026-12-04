@@ -1,7 +1,7 @@
-"""착용 컷 정렬·아이템 레이어 추출
+"""착용 컷 정렬, 아이템 레이어 추출
 
 - pixel-dog-generator `pipeline/chibi-style`(138f722)의 `extract.py`에서 일부만 옮긴 코드
-- 굽기 캐시·판별 사다리는 제외 : 시트는 Java 보관
+- 굽기 캐시와 판별 사다리는 제외, 시트는 Java 보관
 - 외부 호출 없음
 """
 
@@ -19,13 +19,13 @@ REGN_HEAD = "MYPC0001"
 
 # 채널 차이 : 8이면 다시 그려진 털 음영까지 잡힘
 DIFF_TOL = 32
-# 시트가 조금 밀려 그려지는 경우의 평행이동 탐색 : 성긴 탐색 뒤 그 주변만
+# 시트가 조금 밀려 그려지는 경우의 평행이동 탐색 : 성긴 탐색 뒤 그 주변만 재탐색
 ALIGN_SEARCH = 8
 ALIGN_COARSE_STEP = 4
 ALIGN_FINE_SEARCH = 3
 ALIGN_FINE_STEP = 2
 MIN_BLOB_PX = 40
-# 가장 큰 덩어리 대비 : 끈·안경처럼 나뉜 아이템 유지
+# 가장 큰 덩어리 대비 : 끈/안경처럼 나뉜 아이템 유지
 KEEP_BLOB_RATIO = 0.3
 OPEN_SIZE = (3, 3)
 
@@ -33,7 +33,7 @@ OPEN_SIZE = (3, 3)
 FUR_MIN, FUR_MAX = 26, 120
 FUR_CHROMA_MAX = 40
 DARK_FUR_SHARE = 0.5
-# 밝힌 털 : 검은 외곽선·아이템과 구분되는 밝은 회색
+# 밝힌 털 : 검은 외곽선/아이템과 구분되는 밝은 회색
 LIT_BASE = 170
 LIT_GAIN = 0.6
 LIT_CHROMA_MAX = 24
@@ -134,7 +134,7 @@ def _keep(mask: np.ndarray) -> np.ndarray:
 
 
 def _without_lit_fur(mask: np.ndarray, over: np.ndarray) -> np.ndarray:
-    """바깥에서 이어진 밝힌 털만 제거 : 외곽선 안쪽의 흰 진주·회색 옷은 유지"""
+    """바깥에서 이어진 밝힌 털만 제거 : 외곽선 안쪽의 흰 진주/회색 옷은 유지"""
     rgb = over[..., :3]
     top = rgb.max(axis=2)
     lit = (top >= LIT_BASE) & (top - rgb.min(axis=2) <= LIT_CHROMA_MAX)

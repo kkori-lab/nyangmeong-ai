@@ -3,7 +3,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_camel
 
-# PETG01 공통코드 : 강아지·고양이 (백엔드 db/..._insert_com_cd 와 같은 값)
+# PETG01 공통코드, 강아지/고양이
 PetSeCd = Literal["PETC0001", "PETC0002"]
 
 # FN-MYP-010-17 : 백엔드 CharacterSpec 과 같은 규격
@@ -20,7 +20,7 @@ class CharacterCreateResponse(BaseModel):
 class CharacterPreviewRequest(BaseModel):
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
 
-    # FN-MYP-011-01 : 안 산 아이템도 입혀 봄 -> 보유 번호가 아닌 ITEM_SN
+    # FN-MYP-011-01 : 안 산 아이템도 입혀 보므로 보유 번호가 아닌 ITEM_SN
     item_sns: list[int]
 
 
@@ -47,7 +47,7 @@ class ItemBakeResponse(BaseModel):
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
 
     item_sn: int
-    # 이번 묶음에서 시트 저장·실패 표시한 캐릭터 수
+    # 시트 저장/실패 표시한 캐릭터 수 (이번 묶음)
     baked_cnt: int
     failed_cnt: int
     # 남은 대상 없음 : 관리자 프론트가 반복을 멈춤

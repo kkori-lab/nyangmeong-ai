@@ -74,7 +74,7 @@ def post(client: TestClient, item_sns: list[int], url: str = URL):
     return client.post(url, json={"itemSns": item_sns}, headers=HEADERS)
 
 
-# FN-MYP-011-01·FN-MYP-010-13 : 합성 응답
+# FN-MYP-011-01, FN-MYP-010-13 : 합성 응답
 def test_preview_맨몸은_빈_목록으로_512_PNG(client: TestClient) -> None:
     res = post(client, [])
     assert res.status_code == 200

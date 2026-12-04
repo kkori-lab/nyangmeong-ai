@@ -59,7 +59,7 @@ class MessageJava(FakeJava):
 
 class Answers(FakeBasicToolAgent):
     """가짜 도구 고르기의 바로 답 글. chunks 출력, fail이면 그 자리에서 AnswerError, hang이면 정지
-    - calls : 답 글을 만든 호출(컨텍스트, max_tokens). 이동·폴백이면 기록 없음"""
+    - calls : 답 글을 만든 호출(컨텍스트, max_tokens). 이동/폴백이면 기록 없음"""
 
     def __init__(self, chunks=("포도는 ", "강아지에게 위험해요."), fail=None, hang=None):
         super().__init__()
@@ -128,7 +128,7 @@ def deltas(evs) -> str:
 
 
 def test_검색은_판정_조각_고지_완료_순으로_흐르고_고지를_붙여_저장(client, java, answers):
-    # FN-AIM-002-02·03
+    # FN-AIM-002-02, FN-AIM-002-03
     as_member(client, 1)
     room = java.add_room(1, "제목", cn="안녕")
     res = send(client, room, SEARCH_TEXT)
@@ -168,7 +168,7 @@ def test_본문이_있으면_사용자_메시지로_먼저_저장(client, java, 
 
 
 def test_본문이_없으면_저장_없이_마지막_사용자_메시지에_답한다(client, java, answers):
-    # 첫 메시지 직후(POST /ai/conversations가 이미 저장)·다시 시도·다시 생성
+    # 첫 메시지 직후(POST /ai/conversations가 이미 저장)/다시 시도/다시 생성
     as_member(client, 1)
     room = java.add_room(1, "제목", cn=SEARCH_TEXT)
     evs = events(send(client, room))
@@ -228,7 +228,7 @@ def test_X_Requested_With_없으면_403이고_LLM을_부르지_않는다(client,
 
 
 def test_라우팅_문장은_이동_안내를_저장하고_LLM_답변을_부르지_않는다(client, java, answers):
-    # FN-AIM-004 : 다시 열어도 답이 남게 이동 안내를 AI 메시지로 저장(2026-10-29 결정)
+    # FN-AIM-004 : 다시 열어도 답이 남게 이동 안내를 AI 메시지로 저장
     as_member(client, 1)
     room = java.add_room(1, "제목")
     evs = events(send(client, room, "일정 등록할래"))
@@ -259,7 +259,7 @@ def test_이동_안내는_받침에_맞춰_조사를_붙인다(scr_nm, expected)
 
 
 def test_도구_고르기_LLM_장애면_폴백이_아니라_error_이벤트(client, java):
-    # 2026-10-29 결정 : 장애는 사용자 입력 실패(폴백·연속 실패)로 미집계
+    # 장애는 사용자 입력 실패(폴백/연속 실패)로 미집계
     broken = use(client, FakeToolAgent(fail=True))
     as_member(client, 1)
     room = java.add_room(1, "제목")
@@ -283,7 +283,7 @@ def test_LLM_장애여도_룰_라우팅은_ROUTE(client, java):
 
 
 def test_등록_요청은_라우팅_키워드_힌트_없이_도구_고르기로(client, java, answers):
-    # FN-AIM-004-13 : 등록 요청은 라우팅 키워드보다 먼저, 칸은 도구 인자로(SCR-AIM-012)
+    # FN-AIM-004-13 : 등록 요청은 라우팅 키워드보다 먼저, 칸은 도구 인자로
     as_member(client, 1)
     room = java.add_room(1, "제목")
     events(send(client, room, "매일 산책 추가해 주세요"))
@@ -293,7 +293,7 @@ def test_등록_요청은_라우팅_키워드_힌트_없이_도구_고르기로(
 
 
 def test_매칭_실패는_안내_문구를_AI_메시지로_저장(client, java, answers):
-    # FN-AIM-005-01·02
+    # FN-AIM-005-01, FN-AIM-005-02
     as_member(client, 1)
     room = java.add_room(1, "제목")
     evs = events(send(client, room, "ㅁㄴㅇㄹ"))
@@ -307,7 +307,7 @@ def test_매칭_실패는_안내_문구를_AI_메시지로_저장(client, java, 
 
 @pytest.mark.parametrize("text", ["가계부 작성 방법 알려줘", "파이썬 코딩 알려줘"])
 def test_서비스_범위_밖_질문은_범위_안내_문구를_저장(client, java, text):
-    # 2026-10-30 추가 요청 : 의도는 FALLBACK 그대로, 문구만 범위 안내
+    # 의도는 FALLBACK 그대로, 문구만 범위 안내
     use(client, FakeToolAgent("decline", {"unclear": False}))
     as_member(client, 1)
     room = java.add_room(1, "제목")
@@ -339,7 +339,7 @@ def test_키워드에_안_걸린_질문은_바로가기_없음(client, java, ans
     assert evs[-1][1]["shortcut"] is None
 
 
-# FN-AIM-002-07 오류·시간 초과
+# FN-AIM-002-07 오류/시간 초과
 
 
 def test_첫_글자_전_오류는_error_이벤트이고_저장하지_않는다(client, java):
@@ -405,7 +405,7 @@ class SlowAnswers(Answers):
 
 
 def test_연결이_끊겨도_답변을_끝까지_만들어_완료로_저장(client, java):
-    # architecture.md "질문 한 번의 순서" : 연결이 끊겨도 생성·저장은 끝까지 진행
+    # 연결이 끊겨도 생성/저장은 끝까지 진행
     # TestClient로는 스트림 중간 끊김 재현 불가 : 서비스를 직접 호출(client는 설정값용)
     room = java.add_room(1, "제목", cn=SEARCH_TEXT)
     settings = get_settings()
@@ -432,7 +432,7 @@ def test_연결이_끊겨도_답변을_끝까지_만들어_완료로_저장(clie
 
 
 def test_답변_저장이_실패해도_스트림은_끝나고_message는_null(client, java, answers):
-    # 1,000자 상한 없음(2026-10-28) : Java가 거절하면 저장만 누락
+    # 1,000자 상한 없음 : Java가 거절하면 저장만 누락
     java.fail_ai_save = True
     as_member(client, 1)
     room = java.add_room(1, "제목")
@@ -464,7 +464,7 @@ def test_미완료_답변은_다음_컨텍스트에서_빠진다(client, java):
     assert retry.calls[0][0] == [{"role": "user", "content": SEARCH_TEXT}]
 
 
-# FN-AIM-002-11·011-15 컨텍스트
+# FN-AIM-002-11, FN-AIM-011-15 컨텍스트
 
 
 def message(seq: int, role: str, cn: str, cmptn: bool = True) -> ConversationMessage:
@@ -548,7 +548,7 @@ def test_턴_수는_설정값을_따른다():
 
 
 def test_설정값_기본은_4500토큰과_15턴(client, java, answers):
-    # 가짜 설정(Java 설정값 조회 API 연결 전) : 15턴은 2026-11-24 사람 결정(명세 기본값 6 수정 예정)
+    # 가짜 설정 : Java 설정값 조회 API 연결 전이라 15턴 고정(명세 기본값 6 수정 예정)
     assert repository.get_ai_settings() == repository.AiSettings(4500, 15)
     as_member(client, 1)
     room = java.add_room(1, "제목")
@@ -578,7 +578,7 @@ def test_mock_모드는_LLM_없이_조각을_흘린다(client, java):
     assert deltas(evs).endswith(DISCLAIMER)
 
 
-# 첫 답변 요약 제목 (추가 요청, SCR-AIM-011)
+# 첫 답변 요약 제목
 
 
 @pytest.fixture
@@ -614,7 +614,7 @@ def test_첫_검색_답변이_끝나면_질문과_답변_요약으로_제목을_
     evs = events(send(client, room))
 
     assert names(evs)[-1] == "done"
-    # 고지 문구는 요약 입력에서 뺀다
+    # 고지 문구는 요약 입력에서 뺌
     assert titles.summaries == [(SEARCH_TEXT, "포도는 강아지에게 위험해요.")]
     expected = "요약 포도는 강아지에게 위험해요."
     assert title_patches(java) == [{"cnvrsTtl": expected}]
@@ -709,7 +709,7 @@ def test_요약_제목은_30자로_자른다(client, java, answers):
     assert title_patches(java) == [{"cnvrsTtl": "가" * 30}]
 
 
-# 키 없는 PC·CI : 가짜를 끼우지 않으면 실제 API 대신 502
+# 키 없는 PC/CI : 가짜를 끼우지 않으면 실제 API 대신 502
 
 
 def test_LLM_키가_없으면_메시지_전송은_502(client, java):

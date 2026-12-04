@@ -1,6 +1,6 @@
-"""인식 실패 영수증 번호 숨은 줄 (SCR-AIM-012·013, 2026-11-30 frontend-50 요청)
-- receipt-result·receipt-card가 FAILED + recptSn이면 저장 글 끝에 "(영수증 번호 N)"
-  응답·방 조회에는 없음
+"""인식 실패 영수증 번호 숨은 줄
+- receipt-result/receipt-card가 FAILED + recptSn이면 저장 글 끝에 "(영수증 번호 N)"
+  응답/방 조회에는 없음
 - 다음 턴 draft_receipt_checkup은 대화 속 그 번호를 경로 번호로 씀(대화에 없는 번호는 비움)"""
 
 import json
@@ -24,7 +24,7 @@ CHECKUP_TOOL = "draft_receipt_checkup"
 
 
 class SummaryJava(MessageJava):
-    """방 조회에 요약 칸(smryCn·smryEndMsgSeq)을 더하는 가짜 Java"""
+    """방 조회에 요약 칸(smryCn/smryEndMsgSeq)을 더하는 가짜 Java"""
 
     def __init__(self) -> None:
         super().__init__()

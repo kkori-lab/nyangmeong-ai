@@ -26,10 +26,10 @@ logger = logging.getLogger(__name__)
 # OpenAI 동시 호출 상한
 BAKE_CONCURRENCY = 13
 BAKE_ATTEMPTS = 2
-# 전체 굽기 한 번 호출의 캐릭터 수 : 한 번 굽는 시간 안에 끝나 쿠키(30분) 만료 밖
+# 전체 굽기 한 번 호출의 캐릭터 수 (쿠키 30분 만료 전에 끝나는 양)
 BAKE_BATCH = BAKE_CONCURRENCY
 
-# 굽기 결과 : 시트 저장·실패 표시, None은 둘 다 못 함 (Java 목록에 남음)
+# 굽기 결과, 시트 저장/실패 표시 (None은 둘 다 못 해 Java 목록에 남음)
 BakeOutcome = Literal["baked", "failed"] | None
 
 
@@ -74,7 +74,7 @@ class BakeQueue:
         self._tasks.appendleft(task)
 
     async def run(self, tasks: Sequence[BakeTask]) -> list[BakeOutcome]:
-        """큐 뒤에 넣고 끝날 때까지 기다림 -> 작업별 결과"""
+        """큐 뒤에 넣고 끝날 때까지 기다려 작업별 결과 반환"""
         loop = asyncio.get_running_loop()
         waits: list[asyncio.Future[BakeOutcome]] = []
         for task in tasks:
@@ -129,12 +129,12 @@ async def create_job(
     file_name: str,
     pet_sn: int,
 ) -> CharacterJob:
-    """FN-MYP-010-08 : 검증 실패·생성기 없음이면 Java 작업 미생성"""
+    """검증 실패, 생성기 없음이면 Java 작업 미생성"""
     validate_upload(photo, file_name)
     if client is None:
         logger.error("캐릭터 생성 불가: 생성기가 아직 연결되지 않았습니다")
         raise external_error()
-    # 주양육자 여부·이미 캐릭터 있음·생성 중 판정은 Java (4xx 그대로 전달)
+    # 주양육자, 기존 캐릭터, 생성 중 판정은 Java (4xx 그대로 전달)
     return await repo.create_job(pet_sn)
 
 
@@ -144,11 +144,11 @@ async def regenerate_and_report(
     queue: BakeQueue,
     char_crt_job_sn: int,
 ) -> None:
-    """FN-MYP-010-23 : 관리자 무료 재생성. 응답 뒤 입력을 받아 생성·보고·굽기"""
+    """관리자 무료 재생성, 응답 뒤 입력을 받아 생성/보고/굽기"""
     try:
         job = await repo.regen_start(char_crt_job_sn)
     except Exception:
-        # 이미 처리 중(409)·REGEN 작업 아님(404) 등 : 보고할 곳이 없어 Java 시간 초과 배치가 정리
+        # 보고할 곳이 없으면 Java 시간 초과 배치가 정리 (409, 404 등)
         logger.exception("재생성 시작 실패: charCrtJobSn=%d", char_crt_job_sn)
         return
     try:
@@ -169,15 +169,16 @@ async def generate_and_report(
     photo: bytes,
     file_name: str | None = None,
 ) -> None:
-    """FN-MYP-010-09 : 응답 뒤 백그라운드 생성, 결과·상태 Java 보고, 이어서 굽기
-    file_name이 있으면(첫 생성) 원본 사진도 success에 실어 무료 재생성 입력으로 남긴다"""
+    """[백그라운드 생성] 응답 뒤 생성, 결과/상태 Java 보고, 이어서 굽기
+    - file_name이 있으면(첫 생성) 원본 사진도 success에 실어 무료 재생성 입력으로 남김
+    """
     request = CharacterRequest(photo, job.pet_se_cd, job.vrty_nm, job.colr_nm, job.chrc_cn)
     try:
         character = await client.generate(request)
     except CharacterApiError:
         await _report_failure(repo, job, CharacterFailure.API_ERROR)
         return
-    # FN-MYP-010-17·18 : 규격 밖 결과 저장 제외
+    # FN-MYP-010-17, FN-MYP-010-18 : 규격 밖 결과 저장 제외
     if not matches_spec(character.image):
         await _report_failure(repo, job, CharacterFailure.SPEC_MISMATCH)
         return
@@ -257,7 +258,7 @@ async def _bake_one(task: BakeTask) -> BakeOutcome:
 
 
 def _sheet_file_missing(exc: Exception) -> bool:
-    # 403·그 밖의 4xx·502는 일시 오류일 수 있어 남겨 둔다
+    # 403, 그 밖의 4xx, 502는 일시 오류일 수 있어 남겨 둠
     if not isinstance(exc, BackendError) or exc.status_code != 404:
         return False
     try:
@@ -314,7 +315,7 @@ async def preview(
     pixel_char_sn: int,
     item_sns: Sequence[int],
 ) -> bytes | None:
-    """FN-MYP-011-01·FN-MYP-010-13 : 합성 PNG, 아직 안 구운 아이템이 있으면 None"""
+    """합성 PNG, 아직 안 구운 아이템이 있으면 None"""
     targets = await repo.list_bake_items()
     chosen = _chosen_items(item_sns, targets)
     found = await repo.find_sheets(pixel_char_sn, item_sns)
@@ -341,7 +342,7 @@ async def save_equipped_image(
     pixel_char_sn: int,
     item_sns: Sequence[int],
 ) -> bool:
-    """FN-MYP-010-16·13 : [장착] 확정 뒤 착용 모습을 Java에 저장, 안 구운 아이템이 있으면 False"""
+    """[장착] 확정 뒤 착용 모습 Java 저장, 안 구운 아이템이 있으면 False"""
     image = await preview(client, repo, queue, pixel_char_sn, item_sns)
     if image is None:
         return False
@@ -383,7 +384,7 @@ async def _render(
 async def describe_item(
     client: CharacterClient | None, image: bytes, file_name: str, regn_cd: str, item_nm: str
 ) -> str:
-    """FN-ADM-070-02 : 관리자 아이템 그림 -> 굽기 지시 초안 (저장 안 함)"""
+    """관리자 아이템 그림으로 굽기 지시 초안 생성 (저장 안 함)"""
     _check_region(regn_cd)
     validate_upload(image, file_name)
     if client is None:
@@ -398,7 +399,7 @@ async def describe_item(
 async def draw_item(
     client: CharacterClient | None, image: bytes, file_name: str, regn_cd: str, item_nm: str
 ) -> bytes:
-    """FN-ADM-070-02 : 실사 아이템 사진 -> 투명 배경 픽셀 아이템 그림 (상점 이미지, 저장 안 함)"""
+    """실사 아이템 사진으로 투명 배경 픽셀 아이템 그림 생성 (상점 이미지, 저장 안 함)"""
     _check_region(regn_cd)
     validate_upload(image, file_name)
     if client is None:
@@ -423,7 +424,7 @@ async def trial_preview(
     regn_cd: str,
     bake_hint: str,
 ) -> bytes:
-    """FN-ADM-070-02 : 굽기 지시 1회 시험 굽기·합성 (저장 안 함, 굽기 설정과 무관)"""
+    """굽기 지시 1회 시험 굽기와 합성 (저장 안 함, 굽기 설정과 무관)"""
     _check_region(regn_cd)
     if client is None:
         logger.error("시험 굽기 불가: 생성기가 아직 연결되지 않았습니다")
@@ -451,10 +452,9 @@ async def bake_item_batch(
     queue: BakeQueue,
     item_sn: int,
 ) -> ItemBakeResult:
-    """FN-ADM-070-02 : 안 구운 캐릭터 한 묶음을 관리자 쿠키로 굽고 기다림 -> 결과 수
-
-    - 구웠거나 실패 표시한 캐릭터는 Java 목록에서 빠짐 : 매번 첫 페이지만 읽음
-    - 관리자 프론트가 last가 될 때까지 다시 부름 : 요청마다 새 쿠키
+    """[묶음 굽기] 안 구운 캐릭터 한 묶음을 관리자 쿠키로 굽고 결과 수 반환
+    - 구웠거나 실패 표시한 캐릭터는 Java 목록에서 빠지므로 매번 첫 페이지만 읽음
+    - 관리자 프론트가 last가 될 때까지 다시 부름 (요청마다 새 쿠키)
     """
     if client is None:
         logger.error("전체 굽기 불가: 생성기가 아직 연결되지 않았습니다")

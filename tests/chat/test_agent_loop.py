@@ -1,5 +1,5 @@
-"""SCR-AIM-004·012 에이전트 ② 읽기 루프 엔진 (docs/design/agent.md 3절, 2026-11-26)
-- 한 턴 도구 상한 TOOL_LIMIT번(읽기·카드·이동·사용법 합쳐), 넘으면 실행 안 함·agent_limit
+"""에이전트 읽기 루프 엔진
+- 한 턴 도구 상한 TOOL_LIMIT번(읽기/카드/이동/사용법 합쳐), 넘으면 실행 안 함/agent_limit
 - step 이벤트 : 읽기 직전마다 READ, 결과 뒤 카드를 만들 때 CARD. 저장 안 함
 - 첫 이벤트 제한 : step이나 delta가 오면 첫 글자는 전체 제한까지"""
 
@@ -183,7 +183,7 @@ def test_한_응답_읽기_여럿이_상한을_넘으면_agent_limit_태그여�
     assert turnlog.AGENT_LIMIT in _turn_tags(caplog)
 
 
-# 첫 이벤트·전체 시간
+# 첫 이벤트/전체 시간
 
 
 ENTRY = SimpleNamespace(name="list_checkups", label="검진 기록")

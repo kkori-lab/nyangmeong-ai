@@ -28,12 +28,12 @@ from app.ocr.schemas import ReceiptOcrResponse, Section
 logger = logging.getLogger(__name__)
 
 VISION_URL = "https://vision.googleapis.com/v1/images:annotate"
-# 품목이 많은 영수증도 담기게. thinking 토큰도 이 안에서 쓴다
+# 품목이 많은 영수증도 담기게. thinking 토큰도 이 안에서 씀
 LLM_MAX_TOKENS = 8192
 LLM_EFFORT = "low"
 # FN-MYP-031-03 : 사용처 최대 길이 (EXPND.EXPND_PLCUS_NM varchar(80))
 PLACE_MAX_LENGTH = 80
-# 지출 카테고리(MYPG05) : LLM이 고른 이름 -> 코드, 목록 밖은 null
+# 지출 카테고리(MYPG05) : LLM이 고른 이름의 코드 대응, 목록 밖은 null
 EXPENSE_CATEGORY_CODES = {
     "병원": "MYPC0012",
     "사료": "MYPC0013",
@@ -55,8 +55,8 @@ class OcrClient(Protocol):
 
 class ReceiptOutput(BaseModel):
     # 구조화 출력 모양 : 못 읽은 값은 null, 날짜는 YYYY-MM-DD 문자열
-    # 기본값 있는 필드(선택 항목)가 많으면 API가 400 "Schema is too complex"로 거절한다
-    # (2026-11-03 실측). 기존 최상위 필드는 기본값 없이 두어 선택 항목 수를 줄인다
+    # 기본값 있는 필드(선택 항목)가 많으면 API가 400 "Schema is too complex"로 거절
+    # 기존 최상위 필드는 기본값 없이 두어 선택 항목 수를 줄임
     hsptl_nm: str | None
     plcus_nm: str | None = None
     category: str | None = None
@@ -100,8 +100,8 @@ def _parse_date(value: str | None) -> date | None:
 
 
 class GoogleVisionOcrClient:
-    # FN-AIM-008-06 : Vision 글자 읽기(DOCUMENT_TEXT_DETECTION) -> LLM 항목 정리
-    # 로그에는 길이·소요 시간만
+    # FN-AIM-008-06 : Vision 글자 읽기(DOCUMENT_TEXT_DETECTION) 후 LLM 항목 정리
+    # 로그에는 길이/소요 시간만 기록
     def __init__(
         self,
         api_key: str,
@@ -116,7 +116,7 @@ class GoogleVisionOcrClient:
         self._model = model
         self._timeout_sec = timeout_sec
         self._transport = transport
-        # FN-ADM-112-01 : Vision·LLM 호출마다 한 건씩 통지
+        # FN-ADM-112-01 : Vision/LLM 호출마다 한 건씩 통지
         self._usage = usage
 
     async def recognize(self, image: bytes) -> ReceiptOcrResponse:
@@ -180,7 +180,7 @@ class GoogleVisionOcrClient:
     async def _structure(self, text: str) -> ReceiptOcrResponse:
         started = time.monotonic()
         try:
-            # 대화창용 제한(10초·재시도 1번) 대신 분석 제한 시간 하나만 적용
+            # 대화창용 제한(10초/재시도 1번) 대신 분석 제한 시간 하나만 적용
             llm = self._llm.with_options(timeout=self._timeout_sec, max_retries=0)
             response = await llm.messages.parse(
                 model=self._model,
@@ -229,7 +229,7 @@ class GoogleVisionOcrClient:
 
 def _fix_paid_amount(result: ReceiptOcrResponse, text: str) -> ReceiptOcrResponse:
     # FN-AIM-008-06 : 결제 줄 금액이 있으면 recpt_amt를 그 값으로 (LLM이 청구금액을 고른 경우)
-    # 추출 0건은 그대로 둔다. 로그에 금액은 남기지 않는다
+    # 추출 0건은 그대로 둠. 로그에 금액은 남기지 않음
     if result == ReceiptOcrResponse():
         return result
     paid = paid_amount(text)
@@ -256,7 +256,7 @@ def get_ocr_client(
 ) -> OcrClient:
     api_key = settings.google_vision_api_key.get_secret_value()
     if not api_key:
-        # 키 없는 PC·CI : 실제 API 미호출, 502 (키 값은 로그 제외)
+        # 키 없는 PC/CI : 실제 API 미호출, 502 (키 값은 로그 제외)
         logger.error("OCR 호출 불가: .env.local의 GOOGLE_VISION_API_KEY가 비어 있습니다")
         raise external_error()
     return GoogleVisionOcrClient(

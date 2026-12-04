@@ -1,6 +1,6 @@
-"""프로그래밍식 도구 호출 시험 (SCR-AIM-004 추가 요청, 2026-11-26)
+"""프로그래밍식 도구 호출 시험
 
-읽기 도구를 코드 실행 안에서 부르는 경로(LLM_PTC). 가짜 Anthropic·가짜 Java만 쓴다(AGENTS.md 5번)
+읽기 도구를 코드 실행 안에서 부르는 경로(LLM_PTC). 가짜 Anthropic/가짜 Java만 사용
 """
 
 import asyncio
@@ -28,7 +28,7 @@ CODE = "import json\nprint(await list_checkups({}))"
 
 
 def blocks_sse(blocks: list[dict], stop_reason: str, container: str | None = CONTAINER) -> bytes:
-    """블록 여러 개 스트리밍 응답 흉내 : text·server_tool_use·tool_use(caller 포함)"""
+    """블록 여러 개 스트리밍 응답 흉내 : text/server_tool_use/tool_use(caller 포함)"""
     message = {
         "id": "msg_test",
         "type": "message",
@@ -127,7 +127,7 @@ def card_name() -> str:
     )
 
 
-# 도구 정의·설정
+# 도구 정의/설정
 
 
 def test_꺼짐이면_도구_정의에_코드_실행과_allowed_callers가_없어야_한다():
@@ -166,7 +166,7 @@ def test_꺼짐이면_요청이_지금과_같아야_한다():
     fake = scripted(tool_sse("decline", {}))
     asyncio.run(AnthropicToolAgent(fake.client(), MODEL).decide(CONTEXT, 4500, TODAY))
     body = fake.requests[0]
-    assert body["tool_choice"] == {"type": "auto"}  # 2026-11-26 한 응답 도구 여럿
+    assert body["tool_choice"] == {"type": "auto"}  # 한 응답 도구 여럿
     assert "container" not in body
     assert PTC_RULES not in body["system"][0]["text"]
     assert all(t.get("type") != tools.CODE_CALLER for t in body["tools"])
@@ -268,7 +268,7 @@ def test_READ_결과_답변에서_코드_왕복은_라운드에_세지_않고_fo
     assert fake.requests[1]["messages"][-1]["content"][0]["tool_use_id"] == "toolu_a"
 
 
-# 서버 거부·상한
+# 서버 거부/상한
 
 
 def follow_of(reader: FakeToolReader, text: str = "초코 검진 보여 줘") -> service._Follow:

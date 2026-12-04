@@ -1,10 +1,8 @@
-"""AI 매니저 도구(docs/design/tool-catalog.md 4절, tool calling 1단계)
-
-- 도구 설명 정본 : data/tool_prompts.yaml
-- 등록 도구(draft_*)의 칸·필수·코드 값 : Java 도구 목록(catalog)
-- CARD 도구 : 확인 카드(ACTION, 2단계 쓰기). 등록 카드 2개도 ④부터 ACTION
-- navigate·search_guide·run_card·drop_card·decline : Java API가 아닌 Python 도구(builtin)
-- LLM은 도구와 인자만 고름 -> 인자는 여기서 다시 검증(매핑표·안내서·공통코드)
+"""[AI 매니저 도구]
+- 도구 설명 정본 : data/tool_prompts.yaml, 등록 도구(draft_*)의 칸은 Java 도구 목록(catalog)
+- CARD 도구 : 확인 카드(ACTION, 2단계 쓰기),
+  navigate/search_guide/run_card/drop_card/decline은 Java API가 아닌 Python 도구(builtin)
+- LLM은 도구와 인자만 고르고 인자는 여기서 다시 검증(매핑표, 안내서, 공통코드)
 """
 
 from dataclasses import dataclass
@@ -19,12 +17,12 @@ SEARCH_GUIDE = "search_guide"
 DRAFT_SCHEDULE = "draft_schedule"
 DRAFT_CARE_ITEM = "draft_care_item"
 DECLINE = "decline"
-# 떠 있는 확인 카드 실행·버리기 (2026-11-28) : 확인·취소 말을 정규식 대신 도구 고르기 LLM이 정함
+# 떠 있는 확인 카드 실행/버리기 : 확인/취소 말은 정규식 대신 도구 고르기 LLM이 정함
 RUN_CARD = "run_card"
 DROP_CARD = "drop_card"
 CARD_REPLY_TOOLS = frozenset({RUN_CARD, DROP_CARD})
 REGISTER_TOOLS = frozenset({DRAFT_SCHEDULE, DRAFT_CARE_ITEM})
-# 프로그래밍식 도구 호출 시험 (2026-11-26) : 코드 실행 도구 버전, 읽기 도구를 코드에서만·둘 다
+# 프로그래밍식 도구 호출 시험 : 코드 실행 도구 버전, 읽기 도구를 코드에서만/둘 다
 CODE_CALLER = "code_execution_20260120"
 PTC_CODE = "code"
 PTC_BOTH = "both"
@@ -32,7 +30,7 @@ PTC_BOTH = "both"
 
 class Navigate(BaseModel):
     screen_num: int
-    # 이동 안내 글 (2026-11-28) : 없거나 화면명이 없으면 서버 고정 글
+    # 이동 안내 글 : 없거나 화면명이 없으면 서버 고정 글
     message: str | None = None
 
 
@@ -42,7 +40,7 @@ class SearchGuide(BaseModel):
 
 class Decline(BaseModel):
     unclear: bool = False
-    # 안내 글 (2026-11-28, 길이 상한 없음) : LLM 스키마에서만 필수. 빠지면 unclear대로 고정 글
+    # 안내 글 (길이 상한 없음) : LLM 스키마에서만 필수, 빠지면 unclear대로 고정 글
     message: str | None = None
 
 
@@ -62,7 +60,7 @@ BUILTIN_MODELS: dict[str, type[BaseModel]] = {
     DECLINE: Decline,
 }
 
-# 기동 때 받은 도구 목록(app/main.py lifespan). 없으면 builtin 도구만
+# 기동 때 받은 도구 목록(app/main.py lifespan). 없으면 builtin 도구만 사용
 _catalog: catalog.Catalog | None = None
 
 
@@ -76,7 +74,7 @@ def active_catalog() -> catalog.Catalog | None:
 
 
 def _schema(name: str, model: type[BaseModel]) -> dict:
-    # 설명은 description 칸에만 : 스키마 안 제목·설명 중복 제거
+    # 설명은 description 칸에만 : 스키마 안 제목/설명 중복 제거
     schema = model.model_json_schema()
     schema.pop("title", None)
     schema.pop("description", None)
@@ -95,7 +93,7 @@ def _builtin_definition(name: str, table: tuple[rules.RouteRow, ...]) -> dict:
     if name == NAVIGATE:
         props["screen_num"]["enum"] = [row.no for row in table if row.routable]
     if name == DECLINE:
-        # 글은 LLM에 필수로 보이고 서버 검사는 선택 : 빠져도 범위 밖·판단 못 함 구분은 남김
+        # 글은 LLM에 필수로 보이고 서버 검사는 선택 : 빠져도 범위 밖/판단 못 함 구분은 남김
         description = props["message"]["description"]
         props["message"] = {"type": "string", "minLength": 1, "description": description}
         schema["required"] = [*schema.get("required", []), "message"]
@@ -109,8 +107,8 @@ def _builtin_definition(name: str, table: tuple[rules.RouteRow, ...]) -> dict:
 
 def tool_definitions(ptc: str | None = None) -> tuple[dict, ...]:
     # 순서 고정(캐시 앞부분) : navigate, search_guide, Java 목록 도구, run_card, drop_card, decline
-    # run_card·drop_card는 카드가 없을 때도 싣는다 : 턴마다 도구 목록이 바뀌면 캐시가 깨짐
-    # ptc : 프로그래밍식 도구 호출 시험(2026-11-26). 읽기 도구에만 allowed_callers, 끝에 코드 실행
+    # run_card/drop_card는 카드가 없을 때도 싣는다 : 턴마다 도구 목록이 바뀌면 캐시가 깨짐
+    # ptc : 프로그래밍식 도구 호출 시험, 읽기 도구에만 allowed_callers, 끝에 코드 실행
     entries = _catalog.entries.values() if _catalog is not None else ()
     table = rules.routing_table()
     base = (
@@ -151,10 +149,10 @@ def route_row(call: "ToolCall") -> rules.RouteRow | None:
 
 @dataclass(frozen=True)
 class Said:
-    """쓰기 도구를 고른 LLM의 판정 (2026-11-30 자율성 ②, catalog.WRITE_FLAGS)
-    - run_now : 회원이 확인 없이 바로 하라고 함 -> 서버 막기(빈 칸·삭제 동사·제안 물음)를 넘으면
-      실행
-    - then_more : 이 쓰기 뒤 같은 메시지에 남은 일이 있음 -> 바로 실행이면 done.pending"""
+    """[쓰기 도구를 고른 LLM의 판정] catalog.WRITE_FLAGS
+    - run_now : 확인 없이 바로 하라고 함, 서버 막기(빈 칸, 삭제 동사, 제안 물음)를 넘으면 실행
+    - then_more : 이 쓰기 뒤 같은 메시지에 남은 일이 있음, 바로 실행이면 done.pending
+    """
 
     run_now: bool = False
     then_more: bool = False
@@ -166,10 +164,10 @@ class ToolCall:
 
     name: str
     args: BaseModel | None
-    # Anthropic tool_use 블록 id·원 인자 : 서버 도구의 tool_result 응답용
+    # Anthropic tool_use 블록 id/원 인자 : 서버 도구의 tool_result 응답용
     use_id: str = ""
     raw: dict | None = None
-    # 쓰기 도구의 판정 칸(run_now·then_more). 읽기·builtin 도구는 늘 기본값
+    # 쓰기 도구의 판정 칸(run_now, then_more), 읽기/builtin 도구는 늘 기본값
     said: Said = Said()
 
 
@@ -205,7 +203,7 @@ def register_values(call: ToolCall) -> dict:
 
 
 def register_missing(name: str | None, values: dict) -> list[str] | None:
-    # FN-AIM-012-05 : 도구 흐름의 빈 칸은 Java 필수·requiredIf로. 목록에 없으면 None(손 규칙)
+    # FN-AIM-012-05 : 도구 흐름의 빈 칸은 Java 필수/requiredIf로, 목록에 없으면 None(손 규칙)
     entry = _catalog.entries.get(name) if _catalog is not None and name else None
     return catalog.missing_llm(entry, values) if entry is not None else None
 
@@ -216,7 +214,7 @@ def read_entry(name: str) -> catalog.CatalogEntry | None:
 
 
 def card_entry(name: str | None) -> catalog.CatalogEntry | None:
-    # 2단계 쓰기 : 확인 카드(ACTION) 도구. 등록 카드 2개(일정·케어 항목)도 ④부터 ACTION
+    # 2단계 쓰기 : 확인 카드(ACTION) 도구, 등록 카드 2개(일정, 케어 항목) 포함
     entry = _catalog.entries.get(name) if _catalog is not None and name else None
     if entry is None or entry.kind != "CARD":
         return None

@@ -6,10 +6,10 @@ import yaml
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 
-# 판정용 사진 : 긴 변 1024px (병변 세부가 보이게, Anthropic 이미지 상한·토큰 절약)
+# 판정용 사진 : 긴 변 1024px (병변 세부가 보이게, Anthropic 이미지 상한과 토큰 절약)
 IMAGE_LONG_EDGE = 1024
 MAX_FINDINGS = 3
-# 등급에 쓰는 확신도 : LOW는 뺀다
+# 등급에 쓰는 확신도 : LOW는 뺌
 USED_CNFDNC = ("HIGH", "MEDIUM")
 RISK_ORDER = {"NONE": 0, "OBSERVE": 1, "VISIT": 2, "URGENT": 3}
 CNFDNC_ORDER = {"HIGH": 0, "MEDIUM": 1}
@@ -25,7 +25,7 @@ class Lesion:
 
 @dataclass(frozen=True)
 class LesionTable:
-    """data/skin_lesions.yaml : 병변 목록·안내 문장·규칙 판"""
+    """data/skin_lesions.yaml : 병변 목록/안내 문장/규칙 판"""
 
     rule_version: str
     lesions: tuple[Lesion, ...]
@@ -65,10 +65,9 @@ def load_table() -> LesionTable:
 def evaluate(
     pet_skin: bool | None, findings: list[tuple[str, str]], table: LesionTable
 ) -> Evaluation:
-    """판정 → 결과·등급. pet_skin None = 판정 없음(거절·깨진 출력)
-
-    - 반려동물 피부가 아님 → NOT_PET_SKIN
-    - 목록 밖 키·확신도 LOW를 빼고 남은 병변이 없음 → UNCLEAR
+    """[판정 결과와 등급] pet_skin None은 판정 없음(거절/깨진 출력)
+    - 반려동물 피부가 아니면 NOT_PET_SKIN
+    - 목록 밖 키와 확신도 LOW를 빼고 남은 병변이 없으면 UNCLEAR
     - 남은 병변 중 위험군 최고값이 등급 (이상 없음만이면 OBSERVE)
     """
     if pet_skin is None:
@@ -80,13 +79,13 @@ def evaluate(
         lesion = table.find(key)
         if lesion is None or cnfdnc not in USED_CNFDNC:
             continue
-        # 같은 키가 두 번 오면 높은 확신도만
+        # 같은 키가 두 번 오면 높은 확신도만 유지
         if key not in used or CNFDNC_ORDER[cnfdnc] < CNFDNC_ORDER[used[key][1]]:
             used[key] = (lesion, cnfdnc)
     if not used:
         return _without_grade("UNCLEAR", table)
     picked = list(used.values())
-    # 다른 병변이 있으면 "이상 없음"은 뺀다
+    # 다른 병변이 있으면 "이상 없음"은 뺌
     if any(lesion.risk != NORMAL_RISK for lesion, _ in picked):
         picked = [p for p in picked if p[0].risk != NORMAL_RISK]
     picked.sort(key=lambda p: (-RISK_ORDER[p[0].risk], CNFDNC_ORDER[p[1]]))

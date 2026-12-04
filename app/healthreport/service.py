@@ -24,7 +24,7 @@ async def get_report(
     base_ymd: date,
     timeout_sec: float,
 ) -> HealthReportResponse:
-    """FN-MAN-006 : 입력 해시가 같으면 저장본, 다르면 다시 생성 (자정 갱신도 baseYmd로 같은 규칙)"""
+    """입력 해시가 같으면 저장본, 다르면 다시 생성 (자정 갱신도 baseYmd로 같은 규칙)"""
     source = await repo.get_source(pet_sn, base_ymd)
     if not rules.has_data(source.input):
         return _data_lack(pet_sn, base_ymd)
@@ -32,7 +32,7 @@ async def get_report(
     saved = source.report
     if saved is not None and saved.input_hash == current_hash:
         return _from_saved(pet_sn, base_ymd, saved, source.rfrsh_psbl_yn, stale=False)
-    # 자동 재생성 하루 상한(Java가 셈) 초과 : LLM 없이 저장본을 stale로
+    # 자동 재생성 하루 상한(Java가 셈) 초과 : LLM 없이 저장본을 stale로 표시
     if saved is not None and not source.auto_rgnr_psbl_yn:
         return _from_saved(pet_sn, base_ymd, saved, source.rfrsh_psbl_yn, stale=True)
     return await _generate_and_save(
@@ -47,7 +47,7 @@ async def refresh_report(
     base_ymd: date,
     timeout_sec: float,
 ) -> HealthReportResponse:
-    """FN-MAN-006 : 새로고침 1일 1회 (입력이 같아도 다시 생성, 횟수 판정은 Java)"""
+    """새로고침 1일 1회 (입력이 같아도 다시 생성, 횟수 판정은 Java)"""
     source = await repo.get_source(pet_sn, base_ymd)
     if not source.rfrsh_psbl_yn:
         raise AppError(
@@ -91,7 +91,7 @@ async def _generate_and_save(
     try:
         await repo.save(pet_sn, request)
     except (AppError, BackendError):
-        # 저장 실패해도 리포트는 돌려준다 : 다음 조회에서 다시 생성
+        # 저장 실패해도 리포트는 돌려줌 : 다음 조회에서 다시 생성
         logger.warning("건강분석 리포트 저장 실패: petSn=%d", pet_sn)
     return HealthReportResponse(
         pet_sn=pet_sn,
@@ -123,7 +123,7 @@ def _from_saved(
 
 
 def _with_kst(value: datetime | None) -> datetime | None:
-    # Java crtDt는 LocalDateTime(시간대 없음, KST) : 새로 생성한 응답과 같은 +09:00 꼴로
+    # Java crtDt는 LocalDateTime(시간대 없음, KST) : 새로 생성한 응답과 같은 +09:00 꼴로 맞춤
     if value is None or value.tzinfo is not None:
         return value
     return value.replace(tzinfo=rules.KST)

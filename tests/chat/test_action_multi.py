@@ -1,4 +1,4 @@
-"""한 메시지 여러 명령 ② (SCR-AIM-012, 2026-11-19 추가 요청) : 쓰기 확인 카드 여러 개
+"""한 메시지 여러 명령 : 쓰기 확인 카드 여러 개
 - 쓰기 도구 뒤 이어 주는 말이 있으면 남은 쓰기 도구를 이어 고름(최대 3장), done.actions 목록
 - 확인 말 한 번에 모두 실행 지시, 빈 칸이 남은 카드가 있으면 그 카드 번호로 되물음
 - 고치기 : 고른 도구가 돌려받은 목록 안이면 그 카드만 바뀌고 나머지 그대로"""
@@ -49,7 +49,7 @@ async def _chunks(texts) -> AsyncIterator[str]:
 
 class SequenceAgent(FakeToolAgent):
     """고르기마다 picks를 차례로
-    - (도구, 원 인자)면 그 도구, 글이면 글 답변, None·끝이면 도구 없음"""
+    - (도구, 원 인자)면 그 도구, 글이면 글 답변, None/끝이면 도구 없음"""
 
     def __init__(self, *picks) -> None:
         super().__init__()
@@ -234,7 +234,7 @@ def test_카드_여럿에_취소_말이면_모두_버린다(client, java):
     assert len(agent.decides) == 1
     assert done["actions"] is None
     assert done["action"] is None
-    # 2026-12-01 남은 메모 2 ① : 말 취소 글 뒤에 버튼 취소와 같은 '취소됨 —' 결과 줄
+    # 말 취소 글 뒤에 버튼 취소와 같은 '취소됨 —' 결과 줄
     first, *dropped = done["message"]["cnvrsCn"].split("\n")
     assert first == ACTION_DROP_MESSAGE
     assert dropped and all(line.startswith("취소됨 — ") for line in dropped)
@@ -274,7 +274,7 @@ def test_카드_목록이_네_개면_400이다(client, java):
     assert response.json()["code"] == "INVALID_REQUEST"
 
 
-# 등록·수정 카드가 섞이면 확인 문구 "진행" (2026-11-20)
+# 등록/수정 카드가 섞이면 확인 문구 "진행"
 
 
 def test_등록과_수정_카드가_섞이면_진행해_줘로_확인을_안내한다(client, java):

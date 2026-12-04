@@ -21,7 +21,7 @@ from app.skinlesion import router as skinlesion_router
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.backend_client = create_backend_client()
-    # 도구 목록(docs/design/tool-catalog.md 4-2절) : 기동 때 1회, 실패면 뒤에서 다시 받기
+    # 도구 목록 : 기동 때 1회, 실패면 뒤에서 다시 받기
     settings = get_settings()
     client = catalog.JavaToolCatalogClient(app.state.backend_client, settings)
     installed = await catalog.install(client)

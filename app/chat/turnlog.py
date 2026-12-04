@@ -1,11 +1,9 @@
-"""턴 기록 한 줄·실패 종류 태그·재요청 후보·주 단위 집계 (SCR-AIM-004 추가 요청, 2026-11-26)
-
+"""[턴 기록] 한 줄 기록, 실패 종류 태그, 재요청 후보, 주 단위 집계
 - 대화 턴마다 `턴 room=… kind=… tools=… reads=… java=… result=… cards=… tags=… prev=… retry=… ms=…`
-  한 줄, 확인 카드 결과마다 `카드 결과 room=… tool=… status=… errors=…` 한 줄
-- 회원 문장·답변 글·도구 인자 값은 남기지 않는다. 칸 값은 도구 이름·태그·숫자뿐
-- 태그 표(TEXT_TAGS)는 이 파일 한 곳 : service의 회원에게 보이는 문구 상수 이름 -> 태그
-- 줄 만들기(format_*)와 읽기(parse_line)·집계(summarize)를 한 곳에 두어 모양이 어긋나지 않게
-  (집계 명령 : uv run python -m scripts.turn_stats <LOG_DIR> [--weeks 4])
+  한 줄,
+  확인 카드 결과마다 `카드 결과 room=… tool=… status=… errors=…` 한 줄
+- 회원 문장, 답변 글, 도구 인자 값은 남기지 않음 (칸 값은 도구 이름, 태그, 숫자뿐)
+- 태그 표(TEXT_TAGS), 줄 만들기(format_*), 읽기(parse_line), 집계(summarize)를 한 파일에 둠
 """
 
 import logging
@@ -24,15 +22,15 @@ TURN_HEAD = "턴"
 RESULT_HEAD = "카드 결과"
 EMPTY = "-"
 
-# 회원에게 보이는 실패·되물음 문구 상수(app.chat.service의 이름) -> 태그
-# 새 문구 상수는 여기나 QUIET 중 한 곳에 넣는다(tests/chat/test_turn_log.py가 대조)
+# 회원에게 보이는 실패/되물음 문구 상수(app.chat.service의 이름)의 태그
+# 새 문구 상수는 여기나 QUIET 중 한 곳에 넣음(tests/chat/test_turn_log.py가 대조)
 TEXT_TAGS: dict[str, tuple[str, ...]] = {
     "fallback": ("FALLBACK_MESSAGE",),
     "out_of_scope": ("OUT_OF_SCOPE_MESSAGE",),
     "error": ("ANSWER_ERROR_MESSAGE", "ACTION_RETRY_MESSAGE"),
     "pet_ask": ("READ_PET_ASK",),
     "no_pet": ("READ_NO_PET",),
-    # 문장에 쓴 이름이 목록에 없음(2026-11-26 추가-2). LLM에 주는 글 둘은 그 자리에서 태그(tag)
+    # 문장에 쓴 이름이 목록에 없음, LLM에 주는 글 둘은 그 자리에서 태그(tag)
     "pet_unknown": ("PET_UNKNOWN", "READ_PET_UNKNOWN_NOTE", "CARD_PET_UNKNOWN_NOTE"),
     "target_missing": (
         "TARGET_MISSING_MESSAGE",
@@ -69,27 +67,27 @@ TEXT_TAGS: dict[str, tuple[str, ...]] = {
     ),
 }
 
-# 실패가 아닌 문구(안내·확인·결과·이름표·LLM 지시)와 턴 밖 화면(사진·검사결과지·병변 카드) 문구
+# 실패가 아닌 문구와 턴 밖 화면 문구
 QUIET = frozenset(
     {
         "DEFAULT_TITLE",
         "DISCLAIMER",
-        # LLM 글 지시(2026-11-30 추가-2) : 회원에게 보이는 글이 아님
+        # LLM 글 지시 : 회원에게 보이는 글이 아님
         "CARD_GUIDE_NOTE",
         "CARD_ASK_FREE_NOTE",
         "CARD_ASK_MISSING_NOTE",
-        # 사진 칸만 빈 확인 카드 글 지시 (2026-12-04 추가-2)
+        # 사진 칸만 빈 확인 카드 글 지시
         "CARD_ASK_PHOTO_NOTE",
         "CARD_RETRY_NOTE",
         "CARD_ASK_NOTE",
         "CARD_RUN_NOTE",
-        # 사진이 붙은 카드의 바로 실행 글 지시 (2026-12-03 frontend-67 ②)
+        # 사진이 붙은 카드의 바로 실행 글 지시
         "CARD_RUN_PHOTO_NOTE",
         "CARD_ANALYSIS_NOTE",
-        # 카드 없는 취소·확인 말 안내 초안과 그 지시 (2026-12-01)
+        # 카드 없는 취소/확인 말 안내 초안과 그 지시
         "NO_CARD_MESSAGE",
         "NO_CARD_NOTE",
-        # 카드 요약 글 조각(값 목록 빈 칸·지출 조건 삭제의 공용 지출, 2026-11-27)
+        # 카드 요약 글 조각 (값 목록 빈 칸, 지출 조건 삭제의 공용 지출)
         "VALUE_LIST_EMPTY",
         "COMMON_EXPENSE",
         "READ_PET_LABEL",
@@ -173,11 +171,11 @@ ERROR = "error"
 # 프로그래밍식 도구 호출 : 글을 흘린 뒤 코드 실행이 이어짐, 코드 실행 왕복 상한
 TEXT_THEN_CODE = "text_then_code"
 CODE_ROUNDS = "code_rounds"
-# 동사형 명령 : 첫 턴에 확인 말 없이 실행 지시 (2026-11-26)
+# 동사형 명령 : 첫 턴에 확인 말 없이 실행 지시
 RUN_NOW = "run_now"
-# 에이전트 루프 : 한 턴 도구 상한(TOOL_LIMIT)에 걸림 (docs/design/agent.md 3절)
+# 에이전트 루프 : 한 턴 도구 상한(TOOL_LIMIT)에 걸림
 AGENT_LIMIT = "agent_limit"
-# 에이전트 자율성 ① : 새 읽기 결과 없이 같은 도구·같은 인자를 다시 골라 실패 -> 루프 끊음
+# 에이전트 루프 : 새 읽기 결과 없이 같은 도구, 같은 인자를 다시 골라 실패해서 루프 끊음
 AGENT_RETRY_REPEAT = "agent_retry_repeat"
 
 # 재요청 말 : 앞이 "아니", 또는 띄어쓰기를 뺀 글에 이 말
@@ -209,7 +207,7 @@ def text_patterns() -> list[tuple[str, re.Pattern[str]]]:
 
 
 def text_tags(text: str | None) -> list[str]:
-    """회원에게 보인 글 -> 그 글에 든 실패 문구의 태그(표 순서, 중복 없음)"""
+    """회원에게 보인 글에 든 실패 문구의 태그 (표 순서, 중복 없음)"""
     if not text:
         return []
     found = {tag for tag, pattern in text_patterns() if pattern.search(text)}
@@ -217,7 +215,7 @@ def text_tags(text: str | None) -> list[str]:
 
 
 def is_retry(text: str) -> bool:
-    """실패 뒤 다시 해 달라는 말 : "아니…"·"여기서 해 줘"·"대화창에서 해"·"그게 아니라" """
+    """실패 뒤 다시 해 달라는 말 : "아니…", "여기서 해 줘", "대화창에서 해", "그게 아니라" 등"""
     stripped = text.strip()
     if stripped.startswith(RETRY_HEAD):
         return True
@@ -229,7 +227,7 @@ def is_retry(text: str) -> bool:
 class TurnRecord:
     room: int
     kind: str = EMPTY
-    # 확인·취소 말 턴 : confirm·cancel
+    # 확인/취소 말 턴 : confirm, cancel
     reply: str = EMPTY
     tools: list[str] = field(default_factory=list)
     reads: int = 0
@@ -248,7 +246,7 @@ class TurnRecord:
             self.tags.append(name)
 
     def see(self, event: tuple[str, object]) -> None:
-        # SSE 이벤트에서 종류·결과·고정 문구 태그
+        # SSE 이벤트에서 종류, 결과, 고정 문구 태그
         name, value = event
         if name == "intent":
             kind = getattr(value, "kind", None)
@@ -351,7 +349,7 @@ def card_result(room: int, tool: str, status: str, errors: int) -> None:
     logger.info(format_result(room, tool, status, errors))
 
 
-# 읽기·집계
+# 읽기/집계
 
 
 _FIELD = re.compile(r"(\w+)=(\S+)")
@@ -361,7 +359,7 @@ RESULT_FIELDS = ("room", "tool", "status", "errors")
 
 
 def parse_line(line: str) -> tuple[str, dict[str, str]] | None:
-    """로그 한 줄 -> ("턴"|"카드 결과", 칸). 이 모듈 줄이 아니거나 칸이 모자라면 None"""
+    """로그 한 줄을 ("턴"|"카드 결과", 칸)으로 변환, 이 모듈 줄이 아니거나 칸이 모자라면 None"""
     if f" {__name__} - " not in line:
         return None
     match = _LINE.search(line.rstrip("\n"))
@@ -436,7 +434,7 @@ def week_of(day: date) -> str:
 
 
 def summarize(lines: Iterable[tuple[date, str]]) -> dict[str, WeekStats]:
-    """(로그 날짜, 줄) -> ISO 주별 집계. 다른 로거 줄·깨진 줄은 건너뜀"""
+    """(로그 날짜, 줄)의 ISO 주별 집계, 다른 로거 줄/깨진 줄은 건너뜀"""
     weeks: dict[str, WeekStats] = {}
     for day, line in lines:
         parsed = parse_line(line)

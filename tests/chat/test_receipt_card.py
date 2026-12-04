@@ -1,6 +1,6 @@
-"""대화창 영수증 저장 카드 (SCR-AIM-013 receipt-card, 2026-11-27 추가 요청)
+"""대화창 영수증 저장 카드
 - POST /ai/conversations/{방}/receipt-card : 결과 요약 AI 메시지 + 영수증 저장 확인 카드
-- 카드 값은 본창 영수증 확인 모달(FN-AIM-009, 프론트 receiptUtils.js)과 같은 규칙
+- 카드 값은 본창 영수증 확인 모달(프론트 receiptUtils.js)과 같은 규칙
 - 저장 전 확인(Java save-check)은 가짜 checker로"""
 
 import pytest
@@ -52,7 +52,7 @@ NO_SECTION = {
         }
     ],
 }
-# 구역 있는 영수증 : 초코·뭉치 구역, 구역 할인은 그 구역에서, 하단 할인 1,001원은 비율로
+# 구역 있는 영수증 : 초코/뭉치 구역, 구역 할인은 그 구역에서, 하단 할인 1,001원은 비율로 배분
 SECTIONS = {
     "hsptlNm": "튼튼 병원",
     "ckupYmd": "2026-09-20",
@@ -77,7 +77,7 @@ SECTIONS = {
 
 
 class FakeChecker:
-    """[가짜 저장 전 확인] data : 돌려줄 data, fail : 502. 받은 영수증 번호·본문 기록"""
+    """[가짜 저장 전 확인] data : 돌려줄 data, fail : 502. 받은 영수증 번호/본문 기록"""
 
     def __init__(self, data: dict | None = None, fail: bool = False) -> None:
         self.data = data or {"duplicateExpenses": [], "nearbySchedules": []}
@@ -174,7 +174,7 @@ def test_구역_없는_영수증은_한_줄에_전부_싣고_검진_종류만_�
             {
                 "petSn": CHOCO,
                 "ckupCn": "진찰료, 피부 검사",
-                # 품목·약 합 45,000 − 하단 할인 1,000
+                # 품목/약 합 45,000 − 하단 할인 1,000
                 "amt": 44000,
                 "expenseYn": True,
                 "drugs": [
@@ -192,7 +192,7 @@ def test_구역_없는_영수증은_한_줄에_전부_싣고_검진_종류만_�
     assert action["missing"] == ["pets[0].ckupTypeCd"]
     assert data["noCardReason"] is None
     text = data["messages"][0]["cnvrsCn"]
-    # 2026-11-30 자율성 ② : 틀 문장 없이 요약 줄 다음 바로 항목 줄
+    # 틀 문장 없이 요약 줄 다음 바로 항목 줄
     assert text.startswith("영수증 분석 — 메이 동물병원, 9월 28일, 44,000원\n- 초코 · 44,000원")
     assert "할까요?" not in text
     assert "- 초코 · 44,000원 · 약 1건" in text
@@ -252,7 +252,7 @@ def test_구역마다_이름이_같은_반려동물_줄로_싣고_할인을_나�
 
     pets = data["action"]["input"]["pets"]
     assert [(p["petSn"], p["ckupCn"], p["amt"]) for p in pets] == [
-        # 소계 30,000(31,000 − 구역 할인 1,000), 30,000 : 하단 1,001을 500·501로
+        # 소계 30,000(31,000 − 구역 할인 1,000), 30,000 : 하단 1,001을 500/501로
         (CHOCO, "예방접종", 29500),
         (MUNG, "진찰료", 29499),
     ]
@@ -406,7 +406,7 @@ def test_남의_대화방이면_404다(client, java, checker):
     assert res.status_code == 404
 
 
-# 이어 말하기 : 돌려받은 카드 고치기·확인 말
+# 이어 말하기 : 돌려받은 카드 고치기/확인 말
 
 
 def test_검진_종류를_말하면_같은_카드에_그_칸만_채운다(client, java, checker):
@@ -441,7 +441,7 @@ def test_검진_종류를_고른_카드에_확인_말이면_실행_지시한다(
     assert len(agent.decides) == 1
 
 
-# 돌려받은 카드의 빈 칸만 채운 실행 명령은 바로 실행 (2026-11-27 사람 결정 A)
+# 돌려받은 카드의 빈 칸만 채운 실행 명령은 바로 실행
 
 
 def test_빈_칸만_채우고_저장해_달라고_하면_바로_실행_지시한다(client, java, checker):

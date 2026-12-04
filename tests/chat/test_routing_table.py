@@ -8,7 +8,7 @@ ROUTABLE = [row for row in routing_table() if row.routable]
 
 
 def test_매핑표_45행을_모두_읽는다():
-    # FN-AIM-004-09 : 부록 A 전체(대표 칩·일반·제외)
+    # FN-AIM-004-09 : 부록 A 전체(대표 칩/일반/제외)
     assert [row.no for row in routing_table()] == list(range(1, 46))
 
 
@@ -19,7 +19,7 @@ def test_매핑표_라우팅_가능_행은_화면_ID와_키워드가_있다():
 
 
 def test_매핑표_대표_칩_7종이_모두_라우팅_대상이다():
-    # FN-AIM-001-02 칩 7종 = 건강기록·동물병원·플레이스·커뮤니티·마이페이지·캐릭터·고객센터
+    # FN-AIM-001-02 칩 7종 = 건강기록/동물병원/플레이스/커뮤니티/마이페이지/캐릭터/고객센터
     chips = {(row.scr_id, row.param) for row in ROUTABLE if row.no <= 7}
     assert chips == {
         ("SCR-HLT-011", None),
@@ -37,7 +37,7 @@ def test_매핑표_대표_칩_7종이_모두_라우팅_대상이다():
     ["SCR-HLT-000", "SCR-HLT-001", "SCR-HLT-005", "SCR-HLT-007", "SCR-AIM-008", "SCR-COM-007"],
 )
 def test_매핑표_결번_종속_화면_대화창은_라우팅_대상이_아니다(scr_id):
-    # FN-AIM-004-08 : 제외·결번 행은 매핑 제외
+    # FN-AIM-004-08 : 제외/결번 행은 매핑 제외
     assert all(not row.scr_id.startswith(scr_id) for row in ROUTABLE)
     assert all(not row.scr_id.startswith("SCR-AIM") for row in ROUTABLE)
 

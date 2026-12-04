@@ -34,7 +34,7 @@ def fake_auth_check(request: httpx2.Request) -> httpx2.Response:
 
 
 class BakeCounter(BakeQueue):
-    """굽기는 하지 않고 대기열에 담긴 작업만 센다"""
+    """굽기 없이 대기열에 담긴 작업만 셈"""
 
     def __init__(self) -> None:
         super().__init__()
@@ -103,7 +103,7 @@ def test_관리자가_부르면_202이고_시작_사진_생성_보고_순서로_
     )
     assert repo.jobs[5].image is not None
     assert repo.jobs[5].failure is None
-    # 재생성 success에는 원본을 보내지 않는다(Java가 무시)
+    # 재생성 success에는 원본 안 보냄(Java가 무시)
     assert repo.jobs[5].original is None
 
 
@@ -212,7 +212,7 @@ def test_굽기_조회가_실패해도_예외가_밖으로_나가지_않는다(
     assert queue.added == []
 
 
-# Java 호출 : 쿠키·X-Requested-With, 응답 해석
+# Java 호출 : 쿠키/X-Requested-With, 응답 해석
 
 SETTINGS = Settings(backend_base_url="http://backend.test")
 

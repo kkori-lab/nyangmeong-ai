@@ -32,12 +32,12 @@ def keys(result: rules.Evaluation) -> list[tuple[str, str]]:
 @pytest.mark.parametrize(
     ("findings", "rslt", "grade"),
     [
-        ([("normal", "HIGH")], "ANALYZED", "OBSERVE"),  # 이상 없음만 → OBSERVE
+        ([("normal", "HIGH")], "ANALYZED", "OBSERVE"),  # 이상 없음 단독 → OBSERVE
         ([("dandruff", "MEDIUM")], "ANALYZED", "OBSERVE"),
         ([("dandruff", "HIGH"), ("hair_loss", "MEDIUM")], "ANALYZED", "VISIT"),  # 최고 위험군
         ([("wound", "MEDIUM"), ("dandruff", "HIGH")], "ANALYZED", "URGENT"),
         ([("wound", "LOW"), ("dandruff", "HIGH")], "ANALYZED", "OBSERVE"),  # LOW는 등급에서 뺌
-        ([("wound", "LOW")], "UNCLEAR", None),  # LOW만
+        ([("wound", "LOW")], "UNCLEAR", None),  # LOW 단독
         ([("nope", "HIGH")], "UNCLEAR", None),  # 목록 밖 키
         ([], "UNCLEAR", None),
     ],

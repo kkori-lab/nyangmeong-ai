@@ -60,7 +60,7 @@ class FakeRepository:
 
 
 class FakeGenerator:
-    """behavior: ok·error·slow. 받은 입력은 calls에 기록"""
+    """behavior: ok/error/slow. 받은 입력은 calls에 기록"""
 
     def __init__(self, behavior: str = "ok") -> None:
         self.behavior = behavior

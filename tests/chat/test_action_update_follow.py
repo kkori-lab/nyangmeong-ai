@@ -1,4 +1,4 @@
-"""SCR-AIM-012 2단계 쓰기 ② : READ 2번 뒤 수정 카드, 0자 답변 안내 (검증 1회차 고친 곳)"""
+"""READ 2번 뒤 수정 카드, 0자 답변 안내"""
 
 import asyncio
 from collections.abc import AsyncIterator
@@ -37,7 +37,7 @@ def today(monkeypatch):
 
 
 class ChainAgent:
-    """[가짜 도구 LLM] 첫 도구 뒤 follows를 차례로 follow에 넘기고 answer_chunks로 답한다"""
+    """[가짜 도구 LLM] 첫 도구 뒤 follows를 차례로 follow에 넘기고 answer_chunks로 답함"""
 
     def __init__(
         self, tool: str, follows: list[tuple[str, dict]], answer_chunks: tuple[str, ...] = ("",)
@@ -63,7 +63,7 @@ class ChainAgent:
             yield chunk
 
     async def scope(self, messages) -> ScopeVerdict:
-        # 바로 답 범위 판정(④ 고르기와 함께 띄움) : 늘 범위 안
+        # 바로 답 범위 판정 : 늘 범위 안
         return ScopeVerdict(True)
 
 
@@ -96,7 +96,7 @@ def test_READ_두_번_뒤에도_수정_카드를_고를_수_있어야_한다(cli
 
 
 def test_도구_상한_뒤의_READ는_실행하지_않아야_한다(client, java):
-    # 한 턴 READ 상한 3번 → 도구 상한 TOOL_LIMIT번(에이전트 ②, 2026-11-26)
+    # 한 턴 READ 상한 3번 → 도구 상한 TOOL_LIMIT번
     names = ("list_my_care_schedules", "list_care_items", "list_checkups")
     follows = [(names[no % len(names)], {}) for no in range(TOOL_LIMIT)]
     agent = use_agent(client, ChainAgent("list_my_care_schedules", follows, ("일정이에요.",)))
@@ -138,7 +138,7 @@ def test_카드를_띄운_뒤_고른_쓰기_도구는_실행하지_않아야_한
         ([("list_my_care_schedules", {})], READ_EMPTY_MESSAGE),
         (
             [("draft_schedule_update", {"schdl_sn": 31, "schdl_nm": "검진"})],
-            # 수정 카드는 "'수정해 줘'" (2026-11-20)
+            # 수정 카드는 "'수정해 줘'"
             READ_EMPTY_CARD_MESSAGE.replace("등록", "수정"),
         ),
     ],
@@ -190,7 +190,7 @@ def test_follow가_ReadMore를_주면_한_번_더_도구를_고를_수_있어야
 
 
 def test_ReadMore가_계속_와도_결과_뒤_도구는_FOLLOW_ROUNDS번까지만_고른다():
-    # 결과 뒤 도구 고르기 3 → FOLLOW_ROUNDS바퀴(에이전트 ②, 2026-11-26)
+    # 결과 뒤 도구 고르기 3 → FOLLOW_ROUNDS바퀴
     names = ("list_my_care_schedules", "list_care_items", "list_checkups")
     bodies = [tool_sse(names[no % len(names)], {}) for no in range(FOLLOW_ROUNDS)]
     bodies.append(sse(["답이에요."]))

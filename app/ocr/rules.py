@@ -40,8 +40,8 @@ def _tokens(page: dict) -> list[tuple[float, int, int, int, str]]:
 
 
 def layout_text(annotation: dict) -> str:
-    """[Vision fullTextAnnotation -> 영수증 줄 모양 글자]
-    - Vision text는 표의 칸을 따로 읽어 품목·금액 순서가 섞임 -> 낱말 위치로 줄 재구성
+    """[Vision fullTextAnnotation의 영수증 줄 재구성]
+    - Vision text는 표의 칸을 따로 읽어 품목, 금액 순서가 섞이므로 낱말 위치로 줄 재구성
     - 낱말 위치 없으면 Vision text 그대로
     """
     tokens = [t for page in annotation.get("pages", []) for t in _tokens(page)]
@@ -63,18 +63,18 @@ def layout_text(annotation: dict) -> str:
     return "\n".join(lines)
 
 
-# FN-AIM-008-06 : 최종 결제 금액 줄 (띄어쓰기 무시). 청구금액·합계·소계는 할인 전이라 넣지 않는다
+# FN-AIM-008-06 : 최종 결제 금액 줄 (띄어쓰기 무시), 청구금액/합계/소계는 할인 전이라 제외
 PAID_WORDS = ("결제금액", "결제요청", "결제예정", "받을금액", "승인금액")
-# 나눠 낸 영수증의 수단별 줄은 한 부분만이라 뺀다
+# 나눠 낸 영수증의 수단별 줄은 한 부분만이라 뺌
 PAID_EXCLUDE_WORDS = ("카드", "현금")
-# 줄 끝 금액 : 364,000 / 364,000원. 날짜·시각 조각(2026-11-20, 12:30)은 금액으로 보지 않는다
+# 줄 끝 금액 : 364,000 / 364,000원, 날짜/시각 조각은 금액 아님
 LINE_END_AMOUNT = re.compile(r"(?<![\d,.\-/:])(\d{1,3}(?:,\d{3})+|\d+)\s*원?\s*$")
 
 
 def paid_amount(text: str) -> int | None:
-    """[OCR 글자 -> 결제 줄 금액]
-    - 결제 단어가 있고 카드·현금이 없는 줄의 줄 끝 금액, 여럿이면 가장 아래 줄
-    - 0원·줄 끝 금액 없음은 건너뜀, 결제 줄이 없으면 None
+    """[OCR 글자의 결제 줄 금액]
+    - 결제 단어가 있고 카드/현금이 없는 줄의 줄 끝 금액, 여럿이면 가장 아래 줄
+    - 0원, 줄 끝 금액 없음은 건너뜀, 결제 줄이 없으면 None
     """
     found = None
     for line in text.splitlines():

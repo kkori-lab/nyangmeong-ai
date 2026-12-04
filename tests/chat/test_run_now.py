@@ -1,6 +1,6 @@
-"""동사형 명령은 확인 없이 바로 실행 (SCR-AIM-012, 2026-11-26 팀 합의)
-- "…기록해 줘"·"…지워 줘" 같은 명령이면 빈 칸이 없을 때 첫 턴에 done.execute
-- 빈 칸·같은 이름 반려동물·삭제 동사 없는 삭제 카드·동사 없는 말은 지금처럼 확인 안내
+"""동사형 명령은 확인 없이 바로 실행
+- "…기록해 줘"/"…지워 줘" 같은 명령이면 빈 칸이 없을 때 첫 턴에 done.execute
+- 빈 칸/같은 이름 반려동물/삭제 동사 없는 삭제 카드/동사 없는 말은 지금처럼 확인 안내
 - 돌려받은 카드를 고치는 말은 바로 실행하지 않음"""
 
 import pytest
@@ -69,7 +69,7 @@ def today(monkeypatch):
     ],
 )
 def test_쓰기_명령형_문장은_서버가_막지_않는다(text):
-    # 2026-11-30 자율성 ② : 명령인지는 LLM run_now, 서버는 제안·허락 물음만 막음
+    # 명령인지는 LLM run_now, 서버는 제안/허락 물음만 막음
     assert rules.asks_whether(text) is False
 
 
@@ -88,7 +88,7 @@ def test_쓰기_명령형_문장은_서버가_막지_않는다(text):
     ],
 )
 def test_물음꼴과_동사_없는_말은_LLM이_run_now를_주지_않으면_실행하지_않는다(text):
-    # 2026-11-30 자율성 ② : 명령이 아닌 말은 LLM이 run_now false, 그때 서버도 실행하지 않음
+    # 명령이 아닌 말은 LLM이 run_now false, 그때 서버도 실행하지 않음
     card = ActionCard.model_validate(RUN_CARD_JSON)
     assert runs_now([card], text, False) is False
 
@@ -238,7 +238,7 @@ def test_돌려받은_카드를_고치는_말은_바로_실행하지_않는다(c
     assert done["action"]["input"]["rcdNvl"] == 4.5
 
 
-# READ 뒤 카드 (목록 -> 완료 체크·삭제)
+# READ 뒤 카드 (목록 -> 완료 체크/삭제)
 
 
 def test_READ_뒤_카드도_명령이면_이_턴에_실행_지시한다(client, java):

@@ -246,7 +246,7 @@ def test_bake_안_구운_캐릭터를_굽고_다_끝나면_200과_lastYn(monkeyp
 
 
 def test_bake_대상이_묶음보다_많으면_나눠_굽고_마지막에_lastYn(monkeypatch, repo) -> None:
-    # small batch keeps the real image work to 5 bakes
+    # 작은 묶음으로 실제 이미지 굽기 5회 유지
     monkeypatch.setattr(service, "BAKE_BATCH", 2)
     repo.jobs = {sn: character(sn) for sn in range(1, 6)}
     generator = BakeClient()
@@ -398,7 +398,7 @@ def test_bake_회원_미리보기가_먼저_굽고_같은_키는_다시_굽지_�
     assert (result.baked_cnt, result.failed_cnt, result.last) == (3, 0, True)
 
 
-# 관리자만
+# 관리자 전용
 @pytest.mark.parametrize(
     "call",
     [
@@ -488,7 +488,7 @@ def test_list_bake_targets_응답_모양이_다르면_502() -> None:
 
 
 def test_bake_Java_호출에_요청의_관리자_쿠키가_실린다(monkeypatch) -> None:
-    """대상 목록·시트 조회·시트 파일·시트 저장 모두 관리자 쿠키 (쿠키 없는 호출 없음)"""
+    """대상 목록/시트 조회/시트 파일/시트 저장 모두 관리자 쿠키 사용"""
     seen: list[httpx2.Request] = []
     bare = sheet()
 

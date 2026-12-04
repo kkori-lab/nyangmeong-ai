@@ -1,4 +1,4 @@
-"""추가-3 : 수정 카드에서 날짜만 바꾸면 원래 시간을 써야 한다"""
+"""수정 카드에서 날짜만 바꾸면 원래 시간 유지"""
 
 import pytest
 
@@ -37,7 +37,7 @@ def schedule_card(client, java, row: dict, raw: dict) -> dict:
     "row",
     [
         {"schdlSn": 31, "schdlDt": "2026-10-01T13:30:00", "hrInptYn": True},
-        # 결과에 hrInptYn이 없어도 0시가 아니면 시간 입력으로 본다
+        # 결과에 hrInptYn이 없어도 0시가 아니면 시간 입력으로 간주
         {"schdlSn": 31, "schdlDt": "2026-10-01T13:30:00"},
     ],
 )

@@ -1,5 +1,5 @@
-"""고정 답 글을 LLM 글로 (2026-11-28, SCR-AIM-004·005·012 공통)
-- decline·navigate : 도구 인자 message가 안내 글. 빠지거나 맞지 않으면 고정 글
+"""고정 답 글을 LLM 글로
+- decline/navigate : 도구 인자 message가 안내 글. 빠지거나 맞지 않으면 고정 글
 - agent-continue 이어 갈 일 없음 : 진행 기록을 받은 LLM 글, 글이 없거나 실패하면 고정 글"""
 
 import pytest
@@ -24,7 +24,7 @@ def java() -> MessageJava:
 
 @pytest.fixture(autouse=True)
 def fixed_env(monkeypatch):
-    # test_agent_continue와 같은 오늘·이어 가기 키
+    # test_agent_continue와 같은 오늘/이어 가기 키
     monkeypatch.setattr(rules, "today_kst", lambda: TODAY)
     monkeypatch.setenv("AGENT_STATE_KEY", KEY)
     get_settings.cache_clear()

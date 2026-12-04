@@ -111,7 +111,7 @@ def test_관찰_사진은_JSON으로_읽지_않고_image_블록으로_LLM에_넘
     assert kind == "image/jpeg"
     with Image.open(io.BytesIO(base64.b64decode(data))) as opened:
         assert opened.format == "JPEG"
-    # 턴 로그·진행 기록에 남는 글에는 바이트가 없음
+    # 턴 로그/진행 기록에 남는 글에는 바이트가 없음
     assert data not in str(photos[0])
 
 

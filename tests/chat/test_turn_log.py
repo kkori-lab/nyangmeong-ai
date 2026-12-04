@@ -1,6 +1,6 @@
-"""SCR-AIM-004 턴 기록 한 줄·실패 태그·재요청 후보·주 단위 집계 (추가 요청, 2026-11-26)
+"""턴 기록 한 줄/실패 태그/재요청 후보/주 단위 집계
 
-턴마다 app.chat.turnlog 한 줄(도구·읽기 횟수·결과·태그), 회원 문장·답변 글은 남지 않는다."""
+턴마다 app.chat.turnlog 한 줄(도구/읽기 횟수/결과/태그), 회원 문장, 답변 글은 남지 않음"""
 
 import asyncio
 import re
@@ -245,7 +245,7 @@ def test_카드_결과는_도구와_상태만_한_줄이어야_한다(client, ja
     assert all("300000" not in line for line in _result_lines(caplog))
 
 
-# 읽기·집계
+# 읽기/집계
 
 
 def _turn(**fields) -> str:

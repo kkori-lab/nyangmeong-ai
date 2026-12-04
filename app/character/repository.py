@@ -23,7 +23,7 @@ from app.core.config import Settings, get_settings
 
 logger = logging.getLogger(__name__)
 
-# Java 캐릭터 내부 API (docs/api/internal.md "Python → Java")
+# Java 캐릭터 내부 API
 CHARACTERS_PATH = "/internal/ai/characters"
 JOBS_PATH = f"{CHARACTERS_PATH}/jobs"
 ITEMS_PATH = "/internal/ai/items"
@@ -41,7 +41,7 @@ class CharacterFailure(StrEnum):
 
 @dataclass(frozen=True)
 class CharacterJob:
-    """Java가 만든 생성 작업과 반려동물 등록 정보(FN-MYP-010-08 읽기 전용 값)"""
+    """Java가 만든 생성 작업과 반려동물 등록 정보 (읽기 전용)"""
 
     char_crt_job_sn: int
     pet_se_cd: PetSeCd
@@ -116,7 +116,7 @@ class _BakeItem(BaseModel):
 
 
 class BakeTargetPage(BaseModel):
-    """FN-ADM-070-02 : 안 구운 캐릭터 첫 페이지 (Java 100개씩)"""
+    """안 구운 캐릭터 첫 페이지 (Java 100개씩)"""
 
     pixel_char_sns: list[int] = Field(alias="pixelCharSns")
     last: bool
@@ -148,8 +148,8 @@ def _photo_type(file_name: str) -> str:
 
 
 class JavaCharacterJobRepository:
-    # 회원 판정은 Java(브라우저 Cookie) : 4xx 그대로 전달, 연결 실패·5xx·응답 모양 불일치는 502
-    # 응답 뒤 호출도 요청에서 복사해 둔 쿠키를 쓴다 : 쿠키가 만료되면 Java가 401 (보고 실패로 남음)
+    # 회원 판정은 Java(브라우저 Cookie) : 4xx 그대로 전달, 연결 실패/5xx/응답 모양 불일치는 502
+    # 응답 뒤 호출은 복사해 둔 쿠키 사용 (만료되면 Java 401, 보고 실패로 남음)
     def __init__(self, client: httpx2.AsyncClient, settings: Settings, cookie: str | None) -> None:
         self._client = client
         self._settings = settings
@@ -163,7 +163,7 @@ class JavaCharacterJobRepository:
         return await call_backend(self._client, self._settings, method, path, **kwargs)
 
     async def create_job(self, pet_sn: int) -> CharacterJob:
-        # FN-MYP-010-08 : 주양육자·이미 캐릭터 있음·생성 중 판정은 Java
+        # FN-MYP-010-08 : 주양육자/이미 캐릭터 있음/생성 중 판정은 Java
         data = await self._call("POST", JOBS_PATH, json={"petSn": pet_sn})
         try:
             job = _JobResponse.model_validate(data)
@@ -175,7 +175,7 @@ class JavaCharacterJobRepository:
 
     async def regen_start(self, char_crt_job_sn: int) -> CharacterJob:
         # FN-MYP-010-23 : 관리자 무료 재생성. 작업을 CREATING으로 바꾸고 등록 정보를 받음
-        # (REGEN 작업·REQUESTED 판정은 Java, 이미 처리 중이면 409 ALREADY_PROCESSED)
+        # REGEN 작업과 REQUESTED 판정은 Java, 이미 처리 중이면 409 ALREADY_PROCESSED
         data = await self._call("POST", f"{JOBS_PATH}/{char_crt_job_sn}/regen-start")
         try:
             job = _JobResponse.model_validate(data)
@@ -202,8 +202,8 @@ class JavaCharacterJobRepository:
         layout: Layout | None,
         original: tuple[str, bytes] | None = None,
     ) -> int:
-        # FN-MYP-010-09·17 : 결과와 합성에 쓸 맨몸 시트·배치값을 함께 저장 요청
-        # FN-MYP-010-23 : 첫 생성은 원본(파일 이름·바이트)도 보내 무료 재생성 입력으로 남김
+        # FN-MYP-010-09, FN-MYP-010-17 : 결과와 합성용 맨몸 시트, 배치값을 함께 저장 요청
+        # FN-MYP-010-23 : 첫 생성은 원본(파일 이름/바이트)도 보내 무료 재생성 입력으로 남김
         placement = {}
         if layout is not None:
             placement = {
@@ -260,7 +260,7 @@ class JavaCharacterJobRepository:
 
     async def list_bake_targets(self, item_sn: int) -> BakeTargetPage:
         # FN-ADM-070-02 : 아직 안 구운 캐릭터 첫 페이지 (관리자 판정은 Java)
-        # 구운·실패 표시한 캐릭터는 빠지므로 다음 묶음도 첫 페이지
+        # 구운/실패 표시한 캐릭터는 빠지므로 다음 묶음도 첫 페이지
         data = await self._call("GET", f"{ITEMS_PATH}/{item_sn}/bake-targets", params={"page": 0})
         try:
             return BakeTargetPage.model_validate(data)
@@ -279,7 +279,7 @@ class JavaCharacterJobRepository:
         await self._call("POST", f"{CHARACTERS_PATH}/{pixel_char_sn}/item-sheets/{item_sn}/failure")
 
     async def find_sheets(self, pixel_char_sn: int, item_sns: Iterable[int]) -> CharacterSheets:
-        # FN-MYP-011-06 : 주양육자·소유 판정은 Java, 시트는 커서 파일 번호로 따로 받음
+        # FN-MYP-011-06 : 주양육자/소유 판정은 Java, 시트는 커서 파일 번호로 따로 받음
         wanted = set(item_sns)
         data = await self._call(
             "GET",

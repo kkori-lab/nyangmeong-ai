@@ -23,7 +23,7 @@ ANSWER = "안내서대로 답할게요."
 class FakeToolReader:
     """[가짜 READ 실행]
     - data : 돌려줄 Java data, fail : 502
-    - 받은 경로·query(calls) 기록"""
+    - 받은 경로/query(calls) 기록"""
 
     def __init__(
         self,
@@ -82,7 +82,7 @@ def test_READ_도구를_고르면_경로와_query로_Java를_부르고_결과로
         )
     ]
     assert payload(agent.results[0]) == [{"schdlNm": "병원"}]
-    # 일정 조회는 기록만 읽어 주는 답이라 고지 없음(2026-11-11, 도구 notice)
+    # 일정 조회는 기록만 읽어 주는 답이라 고지 없음(도구 notice)
     assert deltas(evs) == ANSWER
     assert [m["cnvrsCn"] for m in java.ai_messages(room)] == [ANSWER]
 
@@ -169,7 +169,7 @@ def test_케어_항목_목록은_메인_표시_조건을_보내지_않아야_한
 
 
 def test_도구_결과의_메모_같은_내용_칸은_중첩까지_그대로_넘겨야_한다(client, java):
-    # 2026-11-25 결정 : 알레르기·메모 같은 …Cn 칸도 AI가 안다
+    # 알레르기/메모 같은 …Cn 칸도 AI가 앎
     data = [
         {
             "schdlNm": "정기검진",
@@ -392,7 +392,7 @@ def test_반려동물_목록을_못_받으면_error_이벤트여야_한다(clien
     assert reader.calls == []
 
 
-# 결과 크기·Java 호출
+# 결과 크기/Java 호출
 
 
 def test_결과가_길면_앞부분만_잘라_표시해야_한다():
@@ -457,7 +457,7 @@ def test_결과를_보고_읽기_도구를_한_번_더_고르면_앞_결과의_�
     assert reader.calls == [("/api/pets/1/checkups", {}), ("/api/pets/1/checkups/7", {})]
     assert len(agent.results) == 2
     assert payload(agent.results[1]) == [{"ckupRcdSn": 7, "hsptlNm": "메이"}]
-    # 검진 기록은 날짜·병원만 읽어 주는 답이라 고지 없음(2026-11-11, 도구 notice)
+    # 검진 기록은 날짜/병원만 읽어 주는 답이라 고지 없음(도구 notice)
     assert deltas(evs) == ANSWER
 
 
@@ -503,7 +503,7 @@ def test_선택_번호_칸도_앞_결과에_없으면_조건에서_빼야_한다
 def test_결과를_보고_읽기_도구가_아닌_도구를_고르면_실행하지_않아야_한다(client, java):
     agent = use_agent(
         client,
-        # 결과 뒤 navigate는 바로가기로 바뀜(2026-11-13, test_read_follow_mixed.py) : 거절 도구로 봄
+        # 결과 뒤 navigate는 바로가기로 바뀜(test_read_follow_mixed.py) : 거절 도구로 봄
         FakeToolAgent("list_checkups", {}, follow_tool="decline", follow_raw={"unclear": False}),
     )
     reader = use_reader(client, FakeToolReader([{"ckupRcdSn": 7}]))
@@ -513,7 +513,7 @@ def test_결과를_보고_읽기_도구가_아닌_도구를_고르면_실행하�
 
     assert len(reader.calls) == 1
     assert agent.results[1] is None
-    # 검진 기록은 고지 READ가 아님(2026-11-11, 도구 notice)
+    # 검진 기록은 고지 READ가 아님(도구 notice)
     assert deltas(evs) == ANSWER
 
 
@@ -563,7 +563,7 @@ def test_반려동물_칸이_없는_가계부_도구는_반려동물_목록을_�
     assert deltas(evs) == ANSWER
 
 
-# 의료 고지 범위 (FN-AIM-002-03 : 건강 관련 응답만)
+# FN-AIM-002-03 : 의료 고지는 건강 관련 응답에만 적용
 
 
 def test_가계부_READ_답변은_고지_없이_저장해야_한다(client, java):
@@ -578,7 +578,7 @@ def test_가계부_READ_답변은_고지_없이_저장해야_한다(client, java
 
 
 def test_건강_READ_실패만이면_고지_없이_저장해야_한다(client, java):
-    # 고지 READ(도구 notice)로 : 검진 기록(list_checkups)은 2026-11-11부터 고지 READ가 아님
+    # 고지 READ(도구 notice) : 검진 기록(list_checkups)은 고지 READ가 아님
     use_agent(client, FakeToolAgent("list_inspection_values", {}))
     use_reader(client, FakeToolReader(fail=True))
     room = room_of(client, java, pet_sn=CHOCO)
@@ -589,7 +589,7 @@ def test_건강_READ_실패만이면_고지_없이_저장해야_한다(client, j
 
 
 def test_건강_READ_다음_가계부_READ면_고지가_붙어야_한다(client, java):
-    # 고지 READ(도구 notice)로 : 검진 기록(list_checkups)은 2026-11-11부터 고지 READ가 아님
+    # 고지 READ(도구 notice) : 검진 기록(list_checkups)은 고지 READ가 아님
     use_agent(client, FakeToolAgent("list_inspection_values", {}, follow_tool="list_expenses"))
     reader = use_reader(client, FakeToolReader([{"inspArtclCd": "ALT"}]))
     room = room_of(client, java, pet_sn=CHOCO)
@@ -602,7 +602,7 @@ def test_건강_READ_다음_가계부_READ면_고지가_붙어야_한다(client,
 
 
 def test_가계부_READ_다음_건강_READ면_고지가_붙어야_한다(client, java):
-    # 고지 READ(도구 notice)로 : 검진 기록(list_checkups)은 2026-11-11부터 고지 READ가 아님
+    # 고지 READ(도구 notice) : 검진 기록(list_checkups)은 고지 READ가 아님
     use_agent(client, FakeToolAgent("list_expenses", {}, follow_tool="list_inspection_values"))
     reader = use_reader(client, FakeToolReader([{"expndSn": 1}]))
     room = room_of(client, java, pet_sn=CHOCO)
@@ -613,7 +613,7 @@ def test_가계부_READ_다음_건강_READ면_고지가_붙어야_한다(client,
     assert deltas(evs) == ANSWER + DISCLAIMER
 
 
-# 고지 READ는 도구 notice로 정함(2026-11-11) : 기록만 읽어 주는 건강 READ는 고지 없음
+# 고지 READ는 도구 notice로 정함 : 기록만 읽어 주는 건강 READ는 고지 없음
 
 
 @pytest.mark.parametrize(
@@ -814,7 +814,7 @@ def test_follow가_있으면_결과_답변에서_고른_읽기_도구_결과를_
     assert asyncio.run(run()) == ["7번 검진은 ", "메이병원이에요."]
     assert [c.name for c in calls] == ["get_checkup"]
     first, second = fake.requests
-    assert first["tool_choice"] == {"type": "auto"}  # 2026-11-26 한 응답 도구 여럿
+    assert first["tool_choice"] == {"type": "auto"}  # 한 응답 도구 여럿
     assert second["tool_choice"] == {"type": "none"}
     assert second["messages"][3]["content"][0]["type"] == "tool_use"
     assert second["messages"][4]["content"][0] == {
@@ -855,7 +855,7 @@ def test_두_번째가_읽기_도구가_아니면_실행하지_않음을_도구_
     assert fake.requests[1]["messages"][4]["content"][0]["content"] == rules.READ_NOT_RUN
 
 
-# 재현(방 143, 2026-11-06) : 답 없는 질문 두 개가 이력에 있으면 LLM이 tool_use를 2개 낸다
+# 재현 : 답 없는 질문 두 개가 이력에 있으면 LLM이 tool_use를 2개 냄
 # 첫 블록만 실행하고 tool_result를 1개만 보내면 Anthropic 400
 # "tool_use ids were found without tool_result blocks immediately after"
 
@@ -963,7 +963,7 @@ def _definition(name: str) -> dict:
 
 @pytest.mark.parametrize("name", ["get_health_indicators", "list_daily_health_records"])
 def test_health_read_description_has_units(name: str) -> None:
-    """건강 READ 도구 설명 : 지표 단위와 반올림 규칙 (2026-11-09 실측 683.024)"""
+    """건강 READ 도구 설명 : 지표 단위와 반올림 규칙"""
     description = _definition(name)["description"]
     for unit in ("체중 kg", "식사량 g", "음수량 ml", "산책 분"):
         assert unit in description
@@ -975,7 +975,7 @@ def test_health_indicators_description_has_creatinine_unit() -> None:
 
 
 def test_tool_system_hides_guide_numbers() -> None:
-    """도구 흐름 시스템 글 : 안내서 번호·'안내서'라는 말을 답에 쓰지 않는 규칙"""
+    """도구 흐름 시스템 글 : 안내서 번호/'안내서'라는 말을 답에 쓰지 않는 규칙"""
     from app.chat.clients import tool_system
 
     system = tool_system()
@@ -992,7 +992,7 @@ def test_tool_system_no_apology_for_server_ask() -> None:
     assert "사과·해명 없이" in system
 
 
-# 반려동물·커뮤니티 READ(2026-11-11)
+# 반려동물/커뮤니티 READ
 
 
 def test_반려동물_상세는_펫_태그_방의_아이_번호로_Java를_한_번_불러야_한다(client, java):
@@ -1049,7 +1049,7 @@ def test_캐릭터_상세는_앞_캐릭터_목록의_번호로_불러야_한다(
     assert reader.calls == [("/api/pixel-characters", {}), ("/api/pixel-characters/3", {})]
 
 
-# 장소 검색·즐겨찾기 전체 분류(백엔드 #227, 2026-11-11)
+# 장소 검색/즐겨찾기 전체 분류
 
 
 def test_장소_검색은_좌표_없이_분류와_낱말로_Java를_한_번_불러야_한다(client, java):
@@ -1072,7 +1072,7 @@ def test_분류를_말하지_않은_즐겨찾기는_전체_분류로_Java를_불
     assert reader.calls == [("/api/place-bookmarks", {})]
 
 
-# 같은 이름 반려동물 READ 구별 (2026-11-23) : 이름이 겹치는 아이만 이름 줄에 종·품종
+# 같은 이름 반려동물 READ 구별 : 이름이 겹치는 아이만 이름 줄에 종/품종
 
 
 def _yeontan(java, se2: str | None = "고양이", vrty2: str | None = "코리안숏헤어") -> None:

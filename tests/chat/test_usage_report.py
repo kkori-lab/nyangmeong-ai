@@ -62,7 +62,7 @@ def results(rec: RecordingUsage) -> list[tuple]:
     return [(c.api, c.result, c.http_status, c.fail_reason) for c in rec.calls]
 
 
-# FN-ADM-112-01·02 AI 대화(SYSC0015) : 제목 생성·요약
+# FN-ADM-112-01, FN-ADM-112-02 AI 대화(SYSC0015) : 제목 생성/요약
 
 
 def test_제목_생성_성공은_AI_대화_성공과_캐시_포함_입력_토큰():
@@ -110,7 +110,7 @@ def test_짧은_첫_메시지는_LLM을_부르지_않아_통지도_없다():
     assert rec.calls == []
 
 
-# 도구 고르기·도구 결과 답변
+# 도구 고르기/도구 결과 답변
 
 
 def test_도구_고르기_성공은_한_건():
@@ -189,7 +189,7 @@ def test_도구_결과_답변도_AI_대화로_통지한다():
     assert {c.api for c in rec.calls} == {ExternalApi.CHAT}
 
 
-# FN-ADM-112-01·02 AI 분류(SYSC0024) : 등록 칸 추출·사진 용도 판단
+# FN-ADM-112-01, FN-ADM-112-02 AI 분류(SYSC0024) : 등록 칸 추출/사진 용도 판단
 
 
 def test_등록_칸_추출은_AI_분류로_통지한다():

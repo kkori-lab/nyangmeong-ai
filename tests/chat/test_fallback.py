@@ -30,14 +30,14 @@ class FakeRepository:
 
 
 def judged_of(text: str, agent=None) -> Judged:
-    # 도구 흐름 판정 : 가짜 도구 고르기(기본은 키워드 이동·질문 바로 답·그 밖 폴백)
+    # 도구 흐름 판정 : 가짜 도구 고르기(기본은 키워드 이동/질문 바로 답/그 밖 폴백)
     context = [{"role": "user", "content": text}]
     agent = agent or FakeBasicToolAgent()
     return asyncio.run(judge_tools(text, context, agent, 4500, date(2026, 10, 28), 5.0))
 
 
 def fallback_flow(text: str, repo: FakeRepository, room_sn: int = 1):
-    # SCR-AIM-002 메시지 전송이 할 순서 : 판정이 FALLBACK이면 안내 문구 저장
+    # 메시지 전송 순서 : 판정이 FALLBACK이면 안내 문구 저장
     intent = judged_of(text).intent
     saved = None
     if intent.kind is IntentKind.FALLBACK:
@@ -50,7 +50,7 @@ def test_안내_문구는_화면설계서_그대로():
 
 
 def test_매칭_실패_입력은_FALLBACK이고_안내를_AI_역할로_한번_저장():
-    # FN-AIM-005-01·02
+    # FN-AIM-005-01, FN-AIM-005-02
     repo = FakeRepository()
     intent, saved = fallback_flow("ㅁㄴㅇㄹ", repo, room_sn=7)
 
@@ -90,7 +90,7 @@ def test_범위_밖_안내_문구():
 
 @pytest.mark.parametrize("text", ["가계부 작성 방법 알려줘", "파이썬 코딩 알려줘"])
 def test_서비스_범위_밖_질문은_FALLBACK이고_범위_안내를_저장(text):
-    # 2026-10-30 추가 요청 : 의도는 FALLBACK 그대로(칩·연속 실패 카운트 같음), 문구만 다름
+    # 의도는 FALLBACK 그대로(칩/연속 실패 카운트 같음), 문구만 다름
     repo = FakeRepository()
     judged = judged_of(text, FakeToolAgent("decline", {"unclear": False}))
     asyncio.run(reply_fallback(repo, 3, judged.out_of_scope))

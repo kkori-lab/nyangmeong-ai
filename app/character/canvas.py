@@ -1,7 +1,6 @@
 """512 캔버스 배치
 
-- pixel-dog-generator `spike/canvas512.py`·`spike/canvas512_v4.py`에서 옮긴 코드
-- 규칙은 `docs/design/pixel-character-engine.md` 4번
+- pixel-dog-generator `spike/canvas512.py`, `spike/canvas512_v4.py`에서 옮긴 코드
 """
 
 import io
@@ -13,17 +12,17 @@ from scipy import ndimage
 
 from app.character.schemas import CANVAS_SIZE
 
-# FN-MYP-010-17 : 캐릭터 높이 통일 뒤 눈 위치 고정 -> 크기·얼굴 자리 일정
+# FN-MYP-010-17 : 캐릭터 높이 통일 뒤 눈 위치 고정, 크기와 얼굴 자리 일정
 CHARACTER_HEIGHT = 341
 # 얼굴 영역과 떼어 숫자로 고정 : 지금까지 만든 캐릭터와 같은 눈 높이
-# (옛 얼굴 영역 (128, 64, 256, 256)의 가운데·56% 지점, 새 영역 (96, 32, 320, 320)에서 약 55%)
+# 옛 얼굴 영역 가운데 56% 지점이 새 영역에서 약 55%
 EYE_X = 256.0
 EYE_Y = 207.36
 # 눈이 그림 위쪽에 있는 캐릭터 보정 : 입이 얼굴 영역 아래로 잘림 방지
 TOP_MAX = 100
 
 DARK_MAX = 70
-# 턱·몸의 어두운 무늬 제외
+# 턱/몸의 어두운 무늬 제외
 EYE_SEARCH_TOP = 0.6
 OPEN_PASSES = 2
 OUTLINE_REACH = 3
@@ -40,7 +39,7 @@ Point = tuple[float, float]
 
 @dataclass(frozen=True)
 class Layout:
-    """맨몸 컷에서 잰 배치값 : 모든 착장에 재사용 -> 얼굴 자리 고정"""
+    """맨몸 컷에서 잰 배치값, 모든 착장에 재사용해 얼굴 자리 고정"""
 
     scale: float
     origin_x: float
@@ -116,13 +115,13 @@ def find_eyes(image: Image.Image) -> tuple[Point, Point] | None:
     if pair is not None:
         return pair
 
-    # 검은 털 : 눈동자가 털과 붙음 -> 프롬프트가 고정한 눈마다 흰 점 1개
+    # 검은 털은 눈동자가 털과 붙어 프롬프트가 고정한 눈마다 흰 점 1개
     white = opaque & top & (pixels[..., :3].min(axis=2) > HIGHLIGHT_MIN)
     return _pair(_blobs(white, outside, HIGHLIGHT_MIN_PX, HIGHLIGHT_MAX_PX), image)
 
 
 def place(image: Image.Image) -> Placement | None:
-    """FN-MYP-010-17 : 높이 통일 뒤 두 눈 기준 512×512 배치 (눈을 못 찾으면 None)"""
+    """높이 통일 뒤 두 눈 기준 512×512 배치 (눈을 못 찾으면 None)"""
     eyes = find_eyes(image)
     if eyes is None:
         return None

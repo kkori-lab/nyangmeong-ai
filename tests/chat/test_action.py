@@ -80,7 +80,7 @@ def test_건강_일지_요청은_ACTION_카드에_Java_칸과_검증한_값을_�
     assert action["params"]["petSn"]["in"] == "path"
     assert {"field": "rcdNvl", "when": "dailyRcdIdctCd", "equals": WEIGHT} in action["rules"]
     assert evs[1][1]["card"] is None
-    # 2026-11-13 채팅으로 확인, 2026-11-30 추가-1 "이렇게 할까요?" 틀 없앰
+    # 채팅으로 확인, "이렇게 할까요?" 틀 없음
     assert evs[1][1]["message"]["cnvrsCn"].startswith("초코 건강 일지 기록 — 체중")
     assert len(java.ai_messages(room)) == 1
 
@@ -235,8 +235,8 @@ def test_케어_목록을_읽은_뒤_고른_완료_체크는_목록에_나온_�
     assert action["tool"] == "draft_care_completion"
     assert action["input"] == {"petSn": CHOCO} | expected
     assert action["missing"] == ([] if expected else ["careArtclSn"])
-    # 케어 항목 조회는 고지 READ가 아님(2026-11-11, 도구 notice)
-    # 2026-11-30 추가-2 : 가짜 답 글에 카드 값·확인 말이 없어 고정 카드 글을 덧붙임
+    # 케어 항목 조회는 고지 READ가 아님(도구 notice)
+    # 가짜 답 글에 카드 값/확인 말이 없어 고정 카드 글을 덧붙임
     text = deltas(evs)
     assert text.startswith("안내서대로 답할게요.\n\n초코 케어 완료 체크")
     assert DISCLAIMER not in text
@@ -257,7 +257,7 @@ def test_읽기만_한_답변에는_확인_카드가_없어야_한다(client, ja
 
 @pytest.mark.parametrize("tool", ["draft_schedule", "draft_care_item"])
 def test_기존_등록_도구도_ACTION_카드여야_한다(client, java, tool):
-    # SCR-AIM-012 2단계 ④ : 등록 카드 2개도 확인 카드로
+    # 등록 카드 2개도 확인 카드로
     use_agent(client, FakeToolAgent(tool, {}))
     room = room_of(client, java, pet_sn=CHOCO)
 
@@ -268,7 +268,7 @@ def test_기존_등록_도구도_ACTION_카드여야_한다(client, java, tool):
     assert evs[-1][1]["action"]["tool"] == tool
 
 
-# 추가-1 : 키워드에 걸린 문장도 도구 고르기
+# 키워드에 걸린 문장도 도구 고르기
 
 
 def test_키워드에_걸린_질문꼴_아닌_문장도_도구_고르기를_불러야_한다(client, java):

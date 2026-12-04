@@ -1,4 +1,4 @@
-"""FN-ADM-112-01·02 : 캐릭터 OpenAI 호출마다 SYSC0017 통지"""
+"""캐릭터 OpenAI 호출마다 SYSC0017 통지"""
 
 import asyncio
 import base64
@@ -37,7 +37,7 @@ class Recorder:
 
 
 class UsageOpenAI:
-    """images.edit·chat 가짜 : 답에 usage를 실음, 예외·그림 없는 응답도 낼 수 있음"""
+    """images.edit/chat 가짜 : 답에 usage를 실음, 예외/그림 없는 응답도 가능"""
 
     def __init__(self, image: bytes | Exception | object = b"", chat: str | Exception = "{}"):
         self.image = image
@@ -151,7 +151,7 @@ def test_픽셀_아이템_그림은_한_건_통지한다():
 
 
 def test_굽기_큐는_작업을_넣은_요청의_통지기로_기록한다():
-    # 요청 A·B가 같은 공유 큐에 넣고, 큐 비우기는 한 번만 돈다
+    # 요청 A/B가 같은 공유 큐 사용, 큐 비우기 1회
     repo = ImageRepo()
     for sn in (1, 2):
         repo.jobs[sn] = SavedJob(CharacterJob(sn, "PETC0001"), 3, sheet=sheet(), layout=LAYOUT)

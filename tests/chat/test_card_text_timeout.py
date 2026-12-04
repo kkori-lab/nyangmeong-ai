@@ -1,4 +1,4 @@
-"""카드 글 시간 한도 설정 CARD_TEXT_TIMEOUT_SEC (SCR-AIM-012, 2026-11-30)
+"""카드 글 시간 한도 설정 CARD_TEXT_TIMEOUT_SEC
 - 받은 한도와 설정 중 작은 것 : 설정이 작으면 LLM이 늦을 때 다시 쓰지 않고 카드 요약 줄만"""
 
 import asyncio

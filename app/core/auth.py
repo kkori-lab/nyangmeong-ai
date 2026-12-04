@@ -30,7 +30,7 @@ async def require_member(
     settings: Annotated[Settings, Depends(get_settings)],
     client: Annotated[httpx2.AsyncClient, Depends(get_backend_client)],
 ) -> int:
-    """브라우저 Cookie로 Java /internal/auth/check 호출 -> 회원 번호 (캐시 없음)"""
+    """브라우저 Cookie로 Java /internal/auth/check 호출 후 회원 번호 반환 (캐시 없음)"""
     mbr_sn, _ = await _check(request, settings, client)
     return mbr_sn
 
@@ -40,7 +40,7 @@ async def require_admin(
     settings: Annotated[Settings, Depends(get_settings)],
     client: Annotated[httpx2.AsyncClient, Depends(get_backend_client)],
 ) -> int:
-    """관리자만 통과 -> 회원 번호 (권한 판정 값은 Java)"""
+    """관리자만 통과, 회원 번호 반환 (권한 판정 값은 Java)"""
     mbr_sn, authority = await _check(request, settings, client)
     if authority != ADMIN_AUTHORITY:
         raise AppError("FORBIDDEN", 403, "접근 권한이 없습니다.")
@@ -58,7 +58,7 @@ async def _check(
     try:
         res = await client.get(f"{base_url}{AUTH_CHECK_PATH}", headers=headers)
     except (httpx2.HTTPError, httpx2.InvalidURL, OverflowError) as error:
-        # InvalidURL·OverflowError : 주소 꼴이 틀림(backend._send와 같게 502)
+        # InvalidURL, OverflowError : 주소 꼴이 틀림(backend._send와 같게 502)
         raise _fail(cause_reason(error) or type(error).__name__) from None
 
     if res.status_code in (401, 403):
@@ -74,6 +74,6 @@ async def _check(
 
 
 def _fail(reason: str) -> AppError:
-    # 502 이유 한 줄 : 주소 값·쿠키·응답 본문은 남기지 않는다
+    # 502 이유 한 줄 : 주소 값/쿠키/응답 본문은 남기지 않음
     logger.warning("인증 확인 실패(%s), 502", reason)
     return external_error()

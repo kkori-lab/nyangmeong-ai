@@ -27,7 +27,7 @@ from tests.chat.test_tools import room_of, use_agent
 
 BUILTIN = {"navigate", "search_guide", "run_card", "drop_card", "decline"}
 REGISTER = {"draft_schedule", "draft_care_item"}
-# 수정·삭제 도구 (SCR-AIM-012, 2026-11-25)
+# 수정/삭제 도구
 SECOND_UPDATES = {
     "draft_daily_health_record_update",
     "draft_checkup_update",
@@ -48,10 +48,10 @@ DELETES = {
     "delete_repeat_prevention",
     "delete_expense",
     "delete_place_bookmark",
-    # 오늘 마지막 완료 되돌리기(2026-11-27 새 도구)
+    # 오늘 마지막 완료 되돌리기
     "cancel_last_dose",
-    # 2026-11-27 사람 결정 "전부 다 추가"(새 도구 싣기 ③) : 반려동물 삭제·공동양육 해제·
-    # 취소한 초대 삭제·지출 여러 건 삭제도 확인 카드
+    # 반려동물 삭제, 공동양육 해제,
+    # 취소한 초대 삭제, 지출 여러 건 삭제도 확인 카드
     "delete_pet",
     "unlink_caregiver",
     "delete_caregiver_invitation",
@@ -62,30 +62,30 @@ CAREGIVER_CARDS = {
     "cancel_caregiver_invitation",
     "accept_caregiver_invitation",
     "reject_caregiver_invitation",
-    # 2026-11-27 새 도구 싣기 ③ : 공동양육 해제·취소한 초대 삭제
+    # 공동양육 해제/취소한 초대 삭제
     "unlink_caregiver",
     "delete_caregiver_invitation",
 }
 # 2단계 쓰기 확인 카드(ACTION)
 ACTION = {
-    # 영수증 저장 카드 (SCR-AIM-013 receipt-card, 2026-11-27)
+    # 영수증 저장 카드
     "draft_receipt_save",
     "draft_care_completion",
     "draft_daily_health_record",
     "draft_expense_limit",
-    # 수정 4개(2단계 ②) : 모두 코드 칸이 있어 스냅샷만이면 안 실림
+    # 수정 4개 : 모두 코드 칸이 있어 스냅샷만이면 안 실림
     "draft_schedule_update",
     "draft_care_item_update",
     "draft_expense_update",
     "draft_pet_update",
-    # 배열·파일 칸(2단계 ③) : 코드 칸이 있어 스냅샷만이면 안 실림
+    # 배열/파일 칸 : 코드 칸이 있어 스냅샷만이면 안 실림
     "draft_expense",
     "draft_observation_cycle",
-    # 검사 수치 저장(SCR-AIM-013 대화창 PDF, 2026-11-23) : 항목 코드 칸이 있어 스냅샷만이면 안 실림
+    # 검사 수치 저장 : 항목 코드 칸이 있어 스냅샷만이면 안 실림
     "draft_inspection_values",
-    # 관찰 항목 등록(SCR-AIM-013 피부·눈 카드, 2026-11-24) : 부위 코드 칸, 스냅샷만이면 안 실림
+    # 관찰 항목 등록 : 부위 코드 칸, 스냅샷만이면 안 실림
     "draft_observation_item",
-    # 수정·삭제 도구(SCR-AIM-012, 2026-11-25) : 수정 6개, 삭제 11개
+    # 수정/삭제 도구 : 수정 6개, 삭제 11개
     *SECOND_UPDATES,
     *DELETES,
     *NEW_ACTION,
@@ -120,7 +120,7 @@ READ = {
     "list_expense_months",
     "list_expense_pets",
     "list_expenses",
-    # 반려동물·캐릭터(2026-11-11)
+    # 반려동물/캐릭터
     "get_pet",
     "get_pixel_character",
     "get_points",
@@ -133,7 +133,7 @@ READ = {
     "list_received_caregiver_invitations",
     "get_observation_photo",
     "list_shop_items",
-    # 커뮤니티·플레이스(2026-11-11)
+    # 커뮤니티/플레이스
     "get_popular_photo",
     "get_post",
     "list_care_recruitments",
@@ -192,11 +192,8 @@ def tool_of(raw: dict, name: str) -> dict:
     return next(tool for tool in raw["tools"] if tool["name"] == name)
 
 
-# 설계 7절 테스트 ①~⑤
-
-
 def test_스냅샷의_CARD_도구마다_설명이_있고_설명의_Java_도구는_스냅샷에_있어야_한다():
-    # ① READ without a fillable required id has no prompt (design 8-4)
+    # 채울 수 있는 필수 번호가 없는 READ는 프롬프트 없음
     prompts = catalog.tool_prompts()
     snapshot = catalog.read_snapshot().tools
     cards = {tool.name for tool in snapshot if tool.kind == "CARD"}
@@ -213,7 +210,6 @@ def test_스냅샷의_CARD_도구마다_설명이_있고_설명의_Java_도구�
 
 
 def test_설명의_hook_이름과_역할은_Python에_있어야_한다():
-    # ②
     for prompt in catalog.tool_prompts().values():
         assert set(prompt.hooks) <= set(catalog.HOOKS)
         for param in prompt.params.values():
@@ -224,19 +220,19 @@ def test_설명의_hook_이름과_역할은_Python에_있어야_한다():
 
 
 def test_navigate만_쓰는_API는_스냅샷에_없어야_한다():
-    # ③ 설계 2-3절 : 회원정보(PUT)·관리자·인증·내부 API
-    # 삭제는 2026-11-25부터 확인 카드(DELETES)만. 프로필 사진 수정(PATCH /api/members/me,
-    # 휴대전화번호 칸 없음)은 2026-11-27부터 확인 카드. 반려동물 삭제·공동양육 해제·지출 여러 건·
-    # 조건 삭제는 2026-11-27 사람 결정(새 도구 싣기 ③)으로 확인 카드
+    # 회원정보(PUT)/관리자/인증/내부 API
+    # 삭제는 확인 카드(DELETES)만. 프로필 사진 수정(PATCH /api/members/me,
+    # 휴대전화번호 칸 없음)은 확인 카드. 반려동물 삭제/공동양육 해제/지출 여러 건/
+    # 조건 삭제도 확인 카드
     navigate_only = (("PUT", "/api/members/me"),)
     for tool in catalog.read_snapshot().tools:
         call = tool.call
         assert call.method != "DELETE" or tool.name in DELETES
         assert (call.method, call.path) not in navigate_only
         assert not call.path.startswith(("/api/admin", "/api/auth", "/internal"))
-        # 공동양육 쓰기는 초대 보내기·취소·수락·거절·해제·삭제 카드만(2026-11-27 사람 결정)
+        # 공동양육 쓰기는 초대 보내기/취소/수락/거절/해제/삭제 카드로 제한
         assert call.method == "GET" or "caregiver" not in call.path or tool.name in CAREGIVER_CARDS
-        # 채팅은 읽지 않은 수만(2026-11-27)
+        # 채팅은 읽지 않은 수만 조회
         assert "chat-rooms" not in call.path or call.path == "/api/chat-rooms/unread-count"
 
 
@@ -250,7 +246,6 @@ def test_navigate만_쓰는_API는_스냅샷에_없어야_한다():
     ],
 )
 def test_일정_도구는_Java_필수와_requiredIf로_빈_칸을_찾아야_한다(values, expected):
-    # ④
     schedule = entry("draft_schedule")
 
     java = catalog.to_java(schedule, values) | {"petSn": 1}
@@ -271,7 +266,6 @@ def test_일정_도구는_Java_필수와_requiredIf로_빈_칸을_찾아야_한�
     ],
 )
 def test_케어_항목_도구는_Java_필수와_requiredIf로_빈_칸을_찾아야_한다(values, expected):
-    # ④
     care = entry("draft_care_item")
 
     java = catalog.to_java(care, values) | {"petSn": 1}
@@ -280,12 +274,12 @@ def test_케어_항목_도구는_Java_필수와_requiredIf로_빈_칸을_찾아�
 
 
 def test_LLM_도구_스키마에는_required가_없어야_한다():
-    # ⑤ 필수라고 하면 LLM이 값을 지어낸다
+    # 필수라고 하면 LLM이 값을 지어냄
     for name in REGISTER:
         assert "required" not in entry(name).definition["input_schema"]
 
 
-# 칸 대응·hook
+# 칸 대응/hook
 
 
 def test_date_hook은_날짜와_시간을_schdlDt와_hrInptYn으로_합쳐야_한다():
@@ -309,7 +303,7 @@ def test_LLM_칸은_Java_DTO_칸_이름으로_바뀌어야_한다():
 
 
 def test_LLM에_보이는_칸은_설명이_있는_칸뿐이어야_한다():
-    # 반려동물(petSn)은 서버가 정하고, 메모·색상 등 설명 없는 Java 칸은 LLM에 보이지 않는다
+    # 반려동물(petSn)은 서버가 정하고, 메모/색상 등 설명 없는 Java 칸은 LLM에 안 보임
     props = entry("draft_schedule").definition["input_schema"]["properties"]
 
     assert set(props) == {
@@ -319,9 +313,9 @@ def test_LLM에_보이는_칸은_설명이_있는_칸뿐이어야_한다():
         "ckup_type_cd",
         "hsptl_nm",
         "schdl_nm",
-        # 문장에 쓴 반려동물 이름(2026-11-26 추가-2) : Java 칸이 아니라 서버가 목록과 대조
+        # 문장에 쓴 반려동물 이름 : Java 칸이 아니라 서버가 목록과 대조
         "pet_name",
-        # 쓰기 도구 판정 칸(2026-11-30 자율성 ②) : 바로 실행·이어 가기, Java로 안 감
+        # 쓰기 도구 판정 칸 : 바로 실행/이어 가기, Java로 안 감
         "run_now",
         "then_more",
     }
@@ -404,7 +398,7 @@ def test_주기가_Java_min_max_안이면_도구_인자에_남아야_한다():
 
 
 def test_가짜_공통코드는_룰_흐름의_코드와_같아야_한다():
-    # 두 출처가 어긋나면 도구 흐름과 룰 흐름의 등록 결과가 달라진다
+    # 두 출처가 어긋나면 도구 흐름과 룰 흐름의 등록 결과가 달라짐
     codes = {group: {code["cd"] for code in items} for group, items in FAKE_CODES.items()}
 
     assert codes["HLTG19"] == rules.schedule_codes()
@@ -413,7 +407,7 @@ def test_가짜_공통코드는_룰_흐름의_코드와_같아야_한다():
     assert codes["HLTG15"] == rules.CYCLE_CODES
 
 
-# 합치기(설계 4-2절 3번)
+# 합치기
 
 
 def test_설명이_없는_Java_도구는_싣지_않고_경고해야_한다(caplog):
@@ -461,7 +455,7 @@ def test_지원하지_않는_칸_타입이면_싣지_않아야_한다(caplog):
     assert "지원하지 않는 칸 타입 list" in caplog.text
 
 
-# 의료 고지(FN-AIM-002-03) : 수치·변화를 보고 상담을 권하는 READ·약 정보만(2026-11-11)
+# FN-AIM-002-03 : 의료 고지는 수치/변화를 보고 상담을 권하는 READ, 약 정보만 대상
 
 NOTICE = {
     "get_health_indicators",
@@ -492,7 +486,7 @@ def test_카드_도구에_notice가_있으면_싣지_않고_경고해야_한다(
     assert "notice는 READ 도구만" in caplog.text
 
 
-# 기동(설계 4-2절 1·2번)
+# 기동
 
 
 def test_Java_목록을_받으면_등록_도구를_실어야_한다():
@@ -569,7 +563,7 @@ def test_기동_때_켜져_있고_Java가_없으면_builtin_도구만_실어야_
     assert active is not None and active.source == "snapshot"
 
 
-# 한 턴(설계 4-3절) : 도구 흐름의 빈 칸은 Java 필수·requiredIf로
+# 한 턴 : 도구 흐름의 빈 칸은 Java 필수/requiredIf 기준
 
 
 @pytest.fixture
@@ -586,7 +580,7 @@ def register_card(client, java, tool: str, raw: dict, text: str) -> tuple[dict, 
 
 
 def test_케어_항목_도구에_반복_유형이_없으면_카드_빈_칸에_반복_유형이_있어야_한다(client, java):
-    # SCR-AIM-012 2단계 ④ : 빈 칸은 카드 missing으로, 되물음 글은 저장하지 않음
+    # 빈 칸은 카드 missing으로, 되물음 글은 저장하지 않음
     intent, done = register_card(
         client, java, "draft_care_item", {"care_artcl_nm": "발톱 깎기"}, "발톱 깎기 넣어줘"
     )
@@ -594,7 +588,7 @@ def test_케어_항목_도구에_반복_유형이_없으면_카드_빈_칸에_�
     assert intent["kind"] == "ACTION"
     assert done["action"]["input"]["careArtclNm"] == "발톱 깎기"
     assert done["action"]["missing"] == ["careZoneCd"]
-    assert "반복 유형" in done["message"]["cnvrsCn"]  # 빈 칸 안내 (2026-11-13)
+    assert "반복 유형" in done["message"]["cnvrsCn"]  # 빈 칸 안내
 
 
 def test_병원_일정의_빈_칸은_Java_requiredIf로_정해야_한다(client, java):
@@ -606,7 +600,7 @@ def test_병원_일정의_빈_칸은_Java_requiredIf로_정해야_한다(client,
 
 
 def test_Java_규칙이_바뀌면_되묻는_칸도_따라_바뀌어야_한다(client, java):
-    # 빈 칸 판정의 출처가 Java 목록 : 병원명 requiredIf를 빼면 병원명을 묻지 않는다
+    # 빈 칸 판정의 출처가 Java 목록 : 병원명 requiredIf를 빼면 병원명을 묻지 않음
     raw_catalog = fake_catalog_json()
     schedule = tool_of(raw_catalog, "draft_schedule")
     schedule["rules"] = [r for r in schedule["rules"] if r["requiredIf"]["field"] != "hsptlNm"]
@@ -668,7 +662,7 @@ def test_설명도_skip도_없는_설명_항목은_만들_수_없어야_한다()
         catalog.ToolPrompt.model_validate({"hooks": ["pet"]})
 
 
-# 백엔드 #227 반영(2026-11-11) : 장소 검색 좌표·즐겨찾기 분류가 선택
+# 장소 검색 좌표/즐겨찾기 분류는 선택
 
 
 def test_장소_검색은_분류와_낱말_두_칸만_LLM에_줘야_한다():
@@ -699,7 +693,7 @@ def test_스냅샷에_빠진_일정_도구가_없어야_한다():
 
 
 def test_읽기_카드_도구는_모두_한글_표시_이름이_있어야_한다():
-    # step 진행 문구("○○ 확인 중이에요…")·카드 제목에 영어 도구 이름이 나오지 않게
+    # step 진행 문구("○○ 확인 중이에요…")/카드 제목에 영어 도구 이름이 나오지 않게
     entries = build(fake_catalog_json()).entries.values()
     missing = [e.name for e in entries if e.kind in ("READ", "CARD") and not e.label]
     assert missing == []

@@ -10,7 +10,7 @@ class _Camel(BaseModel):
 
 
 class DailyValue(_Camel):
-    # DAILY_HLTH_RCD 한 건 : 체중·식사량·음수량·산책(분)
+    # DAILY_HLTH_RCD 한 건 : 체중/식사량/음수량/산책(분)
     ymd: date
     rcd_nvl: float | None = None
 
@@ -31,7 +31,7 @@ class InspectionOutOfRange(_Camel):
 
 
 class HealthReportInput(_Camel):
-    # FN-MAN-006 : 분석 입력 (최근 14일, Java가 모아 준다)
+    # FN-MAN-006 : 분석 입력 (최근 14일, Java가 모아 줌)
     pet_nm: str | None = None
     pet_se_cd: str | None = None
     vrty_nm: str | None = None

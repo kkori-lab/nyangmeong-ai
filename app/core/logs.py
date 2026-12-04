@@ -10,7 +10,7 @@ from typing import TextIO
 
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-# Java 백엔드(logback-spring.xml)에 맞춤 : 날짜별 파일·30일 보관
+# Java 백엔드(logback-spring.xml)에 맞춤 : 날짜별 파일/30일 보관
 FILE_PREFIX = "ai_"
 KEEP_DAYS = 30
 FILE_MODE = 0o660
@@ -18,7 +18,7 @@ DIR_MODE = 0o2770
 FILE_FORMAT = "%(asctime)s.%(msecs)03d [%(process)d] %(levelname)s %(name)s - %(message)s"
 FILE_DATE_FORMAT = "%H:%M:%S"
 CONSOLE_FORMAT = "%(levelname)s:     %(name)s - %(message)s"
-# 파일에 남길 로거 : app.* INFO 이상과 서버 기동·오류
+# 파일에 남길 로거 : app.* INFO 이상과 서버 기동/오류
 FILE_TARGETS = ("app", "uvicorn.error", "gunicorn.error")
 
 logger = logging.getLogger("app.logs")
@@ -88,7 +88,7 @@ def remove_old_files(folder: Path, today: date) -> None:
 def _chmod(path: Path, mode: int) -> None:
     if os.name == "nt":
         return
-    # 소유자가 아니면 폴더 setgid·umask를 따름
+    # 소유자가 아니면 폴더 setgid/umask를 따름
     with contextlib.suppress(OSError):
         os.chmod(path, mode)
 
@@ -103,7 +103,7 @@ def _open_folder(log_dir: str, today: Callable[[], date]) -> DailyFileHandler:
 
 
 def configure(log_dir: str, today: Callable[[], date] = date.today) -> None:
-    # app.* INFO를 콘솔에 노출(원문은 원래 로그 제외), LOG_DIR이 있으면 파일에도
+    # app.* INFO를 콘솔에 노출(원문은 원래 로그 제외), LOG_DIR이 있으면 파일에도 출력
     app_logger = logging.getLogger("app")
     app_logger.setLevel(logging.INFO)
     if not any(getattr(h, "_nyang_console", False) for h in app_logger.handlers):
@@ -131,7 +131,7 @@ def configure(log_dir: str, today: Callable[[], date] = date.today) -> None:
 
 
 class RequestLogMiddleware:
-    # 요청마다 "METHOD 경로 -> 상태 (ms)" 한 줄 : 쿼리 문자열·본문·헤더는 남기지 않음
+    # 요청마다 "METHOD 경로 -> 상태 (ms)" 한 줄 : 쿼리 문자열/본문/헤더는 남기지 않음
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
 

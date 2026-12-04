@@ -75,7 +75,7 @@ def test_안내서_화면_번호는_겹치지_않는다():
 
 
 def test_안내서_순서·참고·검색어는_모두_비지_않은_문자열():
-    # 따옴표 없는 "(예: …)" 줄이 사전으로 읽힌 초안이 있었다
+    # 따옴표 없는 "(예: …)" 줄이 사전으로 읽힌 초안이 있었음
     for task in guide_tasks():
         assert isinstance(task["task"], str) and task["task"].strip()
         assert task["steps"], task["id"]
@@ -132,7 +132,7 @@ def test_M1은_검색어가_없으면_빈_목록(text):
 
 
 def test_M1_평가_세트_회귀_하한():
-    # 2026-11-05 재실행 값(hit@3 25/45, 범위 밖 5/5). 이 세트에 맞춘 키워드 보강 금지
+    # 재실행 값(hit@3 25/45, 범위 밖 5/5). 이 세트에 맞춘 키워드 보강 금지
     lines = (DATA / "guide_eval.jsonl").read_text(encoding="utf-8").splitlines()
     questions = [json.loads(line) for line in lines if line.strip()]
     labels = json.loads((DATA / "guide_labels.json").read_text(encoding="utf-8"))
@@ -152,8 +152,8 @@ def test_M1_평가_세트_회귀_하한():
 
 
 def test_M1_새_평가_세트_회귀_하한():
-    # 2026-11-05 프론트 대조 반영 뒤 값(hit@3 21/44). 안내서·키워드를 보지 않고 만든 세트
-    # 정답 None은 안내서에 없는 기능(비밀번호 찾기)이라 뺀다. 범위 밖은 분류 LLM이 먼저 거른다
+    # 프론트 대조 반영 뒤 값(hit@3 21/44). 안내서/키워드를 보지 않고 만든 세트
+    # 정답 None은 안내서에 없는 기능(비밀번호 찾기)이라 제외. 범위 밖은 분류 LLM이 먼저 거름
     lines = (DATA / "guide_eval2.jsonl").read_text(encoding="utf-8").splitlines()
     questions = [json.loads(line) for line in lines if line.strip()]
     labels = json.loads((DATA / "guide_labels2.json").read_text(encoding="utf-8"))
@@ -191,7 +191,7 @@ def test_GUIDE면_M1_결과를_쓰고_SEARCH로_내보낸다():
 
 
 def test_M1_결과가_있어도_목차에서_고른_청크가_맨_앞():
-    # 후속 2(2026-11-05) : M1이 엉뚱한 청크를 잡아도 목차 선택을 버리지 않는다(R03·R08·R19)
+    # M1이 엉뚱한 청크를 잡아도 목차 선택 유지(R03/R08/R19)
     m1 = rules.search_guide(PIXEL_QUESTION)
     assert m1 and "28-1" not in m1
     result = guided(PIXEL_QUESTION, "28-1")
@@ -286,7 +286,7 @@ def java() -> MessageJava:
 
 
 def test_사용법_질문은_SEARCH로_답하고_안내서를_도구_결과로_넘기고_바로가기를_준다(client, java):
-    # 목차 청크를 안 골라도 M1 결과를 넘김. 사용법 안내는 고지 없음(2026-11-09, FN-AIM-002-03)
+    # FN-AIM-002-03 : 목차 청크를 안 골라도 M1 결과를 넘김, 사용법 안내는 고지 없음
     agent = FakeToolAgent("search_guide", {"chunk_id": None})
     client.app.dependency_overrides[clients.get_tool_agent] = lambda: agent
     as_member(client, 1)

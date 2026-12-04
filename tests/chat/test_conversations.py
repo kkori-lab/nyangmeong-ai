@@ -15,7 +15,8 @@ URL = "/ai/conversations"
 
 
 def test_생성_Java에_쿠키와_평문으로_저장_요청하고_201(client, java):
-    # FN-AIM-011-07·11·14 : 암호화·회원 판정은 Java 몫, Python은 쿠키와 평문 전달
+    # FN-AIM-011-07, FN-AIM-011-11, FN-AIM-011-14 : 암호화/회원 판정은 Java
+    # Python은 쿠키와 평문 전달
     as_member(client, 1)
     res = client.post(
         URL, json={"petSn": 5, "cnvrsCn": "강아지 예방접종 순서 알려줘"}, headers=AJAX
@@ -30,7 +31,7 @@ def test_생성_Java에_쿠키와_평문으로_저장_요청하고_201(client, j
     assert sent.method == "POST"
     assert sent.url.path == "/internal/ai/conversations"
     assert sent.headers["cookie"] == "access_token=member-1"
-    assert sent.headers["x-requested-with"] == "XMLHttpRequest"  # 추가-2 : Java RequestedWithFilter
+    assert sent.headers["x-requested-with"] == "XMLHttpRequest"  # Java RequestedWithFilter
     assert json.loads(sent.content) == {
         "petSn": 5,
         "cnvrsTtl": "강아지 예방접종 순서 알려줘",
@@ -100,7 +101,8 @@ def test_생성_쿠키_없으면_401(client, java):
 
 
 def test_목록_내_대화만_최신순_필터(client, java):
-    # FN-AIM-011-08·09 : A 목록에 B 방 없음, petSn 필터, 최신순, "전체"(null) 대화는 필터에서 제외
+    # FN-AIM-011-08, FN-AIM-011-09 : A 목록에 B 방 없음, petSn 필터, 최신순
+    # "전체"(null) 대화는 필터에서 제외
     java.add_room(1, "초코 첫째", pet_sn=5)
     java.add_room(2, "남의 대화", pet_sn=5)
     java.add_room(1, "뭉치", pet_sn=6)
@@ -186,7 +188,7 @@ def test_삭제_헤더_없으면_403이고_남아_있다(client, java):
 
 
 def test_목록_쿠키_없으면_Java_401_그대로이고_인증_확인은_부르지_않는다(client, java):
-    # 추가-1 : 대화 API의 회원 판정은 Java 대화 내부 API가 쿠키로 수행
+    # 대화 API의 회원 판정은 Java 대화 내부 API가 쿠키로 함
     paths: list[str] = []
 
     def handler(request: httpx2.Request) -> httpx2.Response:
@@ -219,7 +221,7 @@ def test_Java_403은_본문과_Set_Cookie를_그대로(client):
 
 
 def test_Java_오류의_내부_경로는_ai_경로로_바꾼다(client):
-    # 추가-3 : /internal/** 경로 비노출, 나머지 필드·Set-Cookie는 그대로
+    # /internal/** 경로 비노출, 나머지 필드/Set-Cookie는 그대로
     body = {
         "status": "error",
         "httpCode": 404,

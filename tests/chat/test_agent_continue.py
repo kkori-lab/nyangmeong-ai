@@ -1,8 +1,8 @@
-"""에이전트 ③ 쓰기 결과 이어 가기 (docs/design/agent.md 2·4·5·6절, 2026-11-26)
+"""에이전트 쓰기 결과 이어 가기
 - 바로 실행하는 카드이고 카드 뒤 할 일이 남은 문장이면 done.pending(서명 토큰)
-- POST …/agent-continue : 결과를 LLM에 주고 읽기·쓰기를 이어 감(사용자 메시지 저장 안 함)
+- POST …/agent-continue : 결과를 LLM에 주고 읽기/쓰기를 이어 감(사용자 메시지 저장 안 함)
 - 칸 오류 한 번 고치기, 같은 쓰기 반복 막기, 결과 data의 새 번호
-- 말하지 않은 쓰기·루프가 고른 삭제는 확인 카드"""
+- 말하지 않은 쓰기/루프가 고른 삭제는 확인 카드"""
 
 from collections.abc import AsyncIterator
 
@@ -104,7 +104,7 @@ def user_count(java: MessageJava, room: int) -> int:
     return sum(m["roleCd"] == ROLE_USER for m in java.rooms[room]["messages"])
 
 
-# A1·A4 done.pending
+# A1/A4 done.pending
 
 
 def test_키가_없어도_pending을_주고_같은_프로세스에서_이어_가야_한다(client, java, monkeypatch):
@@ -143,7 +143,7 @@ def test_빈_칸이_있으면_되묻고_pending이_없어야_한다(client, java
     assert done["pending"] is None
 
 
-# A3·A5 agent-continue
+# A3/A5 agent-continue
 
 
 def test_실행_결과로_읽기를_이어_가고_답을_저장해야_한다(client, java):
@@ -184,7 +184,7 @@ def test_취소만이고_LLM_글이_없으면_고정_글로_끝내야_한다(cli
     done2 = done_of(res)
 
     assert done2["message"]["cnvrsCn"] == rules.AGENT_STOPPED
-    # 2026-11-28 : 이어 갈 일 없음 글도 LLM에 한 번 묻고, 글이 없으면 고정 글
+    # 이어 갈 일 없음 글도 LLM에 한 번 묻고, 글이 없으면 고정 글
     assert len(agent.resumes) == 1
     assert agent.resumes[0].endswith(rules.AGENT_STOPPED_NOTE)
 
@@ -320,7 +320,7 @@ def test_두_번째_칸_오류는_고치지_않고_끝내야_한다(client, java
     done3 = done_of(cont(client, room, done2["pending"]["agentToken"], results))
 
     assert done3["message"]["cnvrsCn"] == rules.AGENT_STOPPED
-    # 고치기 1번 + 이어 갈 일 없음 글 1번 (2026-11-28)
+    # 고치기 1번 + 이어 갈 일 없음 글 1번
     assert len(agent.resumes) == 2
     assert agent.resumes[1].endswith(rules.AGENT_STOPPED_NOTE)
 
@@ -333,7 +333,7 @@ def test_errors가_빈_실패는_고치지_않고_끝내야_한다(client, java)
     done2 = done_of(cont(client, room, done["pending"]["agentToken"], results))
 
     assert done2["message"]["cnvrsCn"] == rules.AGENT_STOPPED
-    # 고치지 않음 : 이어 갈 일 없음 글 1번만 (2026-11-28)
+    # 고치지 않음 : 이어 갈 일 없음 글 1번만 호출
     assert len(agent.resumes) == 1
     assert agent.resumes[0].endswith(rules.AGENT_STOPPED_NOTE)
 
@@ -426,7 +426,7 @@ def test_이어_가기에서_범위_밖을_고르면_범위_안내로_끝내야_
     ],
 )
 def test_카드_뒤_할_일이_남은_꼴만_가짜_LLM이_이어_가기로_판정해야_한다(text, more, command):
-    # 2026-11-30 자율성 ② : 이어 가기 판정은 LLM then_more. 테스트의 가짜 LLM 판정이 이 꼴을 따름
+    # 이어 가기 판정은 LLM then_more. 테스트의 가짜 LLM 판정이 이 꼴을 따름
     assert fake_then_more(text, 1) is more
     assert fake_run_now(text) is command or not more
 
@@ -443,7 +443,7 @@ def test_카드_뒤_할_일이_남은_꼴만_가짜_LLM이_이어_가기로_판�
 def test_바로_실행과_pending은_LLM_판정_칸대로여야_한다(
     client, java, run_now, then_more, execute, pending
 ):
-    # 문장은 같고 LLM이 준 run_now·then_more만 다름 : 서버는 정규식으로 다시 정하지 않음
+    # 문장은 같고 LLM이 준 run_now/then_more만 다름 : 서버는 정규식으로 다시 정하지 않음
     raw = {**WEIGHT_RAW, "run_now": run_now, "then_more": then_more}
     _, done = first_turn(client, java, ContinueAgent((HEALTH, raw)))
 

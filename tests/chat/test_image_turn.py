@@ -1,6 +1,6 @@
-"""사진 턴 저장 (FN-AIM-013-02, 2026-11-13 추가 요청)
+"""사진 턴 저장
 - POST /ai/image-intent 판단 뒤 사용자 "[사진] <글>" + 용도별 안내 AI 메시지를 방에 저장
-- 방 번호가 없으면 Python이 방을 만든다(메인 첫 사진, 빈 방이 남지 않게)"""
+- 방 번호가 없으면 Python이 방을 만듦(메인 첫 사진, 빈 방이 남지 않게)"""
 
 import json
 
@@ -150,7 +150,7 @@ def test_형식_오류면_저장하지_않는다(client, java, judge, titles):
 
 
 def test_PDF는_판단_없이_PDF_자리_표시만_저장하고_안내는_없다(client, java, judge, titles):
-    # 대화창 PDF 첨부 (2026-11-23) : 결과 요약은 checkup-card가 저장
+    # 대화창 PDF 첨부 : 결과 요약은 checkup-card가 저장
     room = java.add_room(1, "제목", cn="안녕")
 
     res = post(client, {"aiCnvrsRoomSn": str(room), "cnvrsCn": "검사 결과야"}, PDF_FILE)
@@ -247,7 +247,7 @@ def test_되물음_안내에_눈_분석이_있다():
 
 
 def test_가계부_영수증_고정_안내는_분석으로_이어_간다(client, java, judge, titles):
-    # 판단 LLM 안내 글이 없을 때 고정 글 : 본창 등록 안내가 아니라 expense-card 흐름 (2026-12-01)
+    # 판단 LLM 안내 글이 없을 때 고정 글 : 본창 등록 안내가 아니라 expense-card 흐름
     judge.kind = ImageIntentKind.EXPENSE_RECEIPT
     room = java.add_room(1, "제목", cn="안녕")
 

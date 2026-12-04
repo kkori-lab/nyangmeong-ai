@@ -1,5 +1,4 @@
-"""에이전트 ② 다단계 평가 세트(scripts/tool_eval.py --agent) 채점 : 키 없이 가짜 결과로
-docs/design/agent.md 7절"""
+"""에이전트 다단계 평가 세트(scripts/tool_eval.py --agent) 채점 : 키 없이 가짜 결과로"""
 
 import json
 from pathlib import Path

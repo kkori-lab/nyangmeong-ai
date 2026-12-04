@@ -34,7 +34,7 @@ class RouteRow:
 
 
 def _compact(text: str) -> str:
-    # 키워드·사전은 공백을 뺀 문장과 대조 ("털 깎기" = "털깎기")
+    # 키워드/사전은 공백을 뺀 문장과 대조 ("털 깎기" = "털깎기")
     return re.sub(r"\s+", "", text)
 
 
@@ -43,9 +43,9 @@ def _load(name: str) -> dict:
         return yaml.safe_load(f)
 
 
-# AIMG09 이동 방식 : 이 둘 밖(라우팅 대상 아님·제외·보류·모르는 코드)은 이동 안 함
+# AIMG09 이동 방식 : 이 둘 밖(라우팅 대상 아님, 제외, 보류, 모르는 코드)은 이동 안 함
 MOVE_TYPES = {"AIMC0032": MoveType.PAGE, "AIMC0033": MoveType.MODAL}
-# 부록 A의 "키워드에 따라 탭" 같은 자리표시 파라미터
+# "키워드에 따라 탭" 같은 자리표시 파라미터
 PARAM_PLACEHOLDER = "…"
 
 _routes: tuple[RouteRow, ...] | None = None
@@ -89,7 +89,7 @@ def use_routes(rows: tuple[RouteRow, ...] | None) -> None:
 
 
 def routing_table() -> tuple[RouteRow, ...]:
-    # FN-AIM-004-09 : 매핑표는 Java(관리자 SCR-ADM-080)에서 받은 표, 받기 전·실패면 스냅샷
+    # FN-AIM-004-09 : 매핑표는 Java에서 받은 표, 받기 전/실패면 스냅샷
     return _routes if _routes is not None else snapshot_routes()
 
 
@@ -102,7 +102,7 @@ def _register_patterns() -> tuple[re.Pattern[str], re.Pattern[str]]:
 
 
 def is_register_request(text: str) -> bool:
-    # FN-AIM-012-01 : 등록 동사와 날짜·시간·주기 표현(부록 B)이 둘 다 있어야 등록 요청
+    # FN-AIM-012-01 : 등록 동사와 날짜/시간/주기 표현이 둘 다 있어야 등록 요청
     verb, when = _register_patterns()
     compact = _compact(text)
     return bool(verb.search(compact) and when.search(compact))
@@ -124,7 +124,7 @@ def match_route(text: str) -> RouteRow | None:
     return best
 
 
-# 추가 요청(2026-11-09) : 문장 전체가 인사·감사·맞장구면 잡담. 건강 질문이 섞이면 잡담 아님
+# 문장 전체가 인사/감사/맞장구면 잡담, 건강 질문이 섞이면 잡담 아님
 _SMALL_TALK = re.compile(
     r"(안녕(하세요|하십니까|히계세요|히가세요)?|하이|헬로|반가워요?|반갑습니다"
     r"|고마워요?|고맙습니다|감사(해요|합니다)?|땡큐|ㄳ|ㄱㅅ"
@@ -135,13 +135,13 @@ _SMALL_TALK_NOISE = re.compile(r"[\sㅋㅎㅠㅜ~!?.,^]+")
 
 
 def is_small_talk(text: str) -> bool:
-    # 웃음·기호만 있어도 잡담 : 그 밖의 글자가 하나라도 남으면 잡담 아님
+    # 웃음/기호만 있어도 잡담 : 그 밖의 글자가 하나라도 남으면 잡담 아님
     rest = _SMALL_TALK_NOISE.sub("", text)
     return rest == "" or _SMALL_TALK.fullmatch(rest) is not None
 
 
-# FN-AIM-002-03 (2026-11-25 SJM 피드백) : 도구 없이 바로 쓴 답은 글에 건강 말이 있을 때만 고지
-# ("오늘 날씨 어때?"에 고지 붙음). 키워드 밖 건강 질문은 고지가 빠지므로 넓게 잡는다
+# FN-AIM-002-03 : 도구 없이 바로 쓴 답은 글에 건강 말이 있을 때만 고지
+# ("오늘 날씨 어때?"에 고지 붙음), 키워드 밖 건강 질문은 고지가 빠지므로 넓게 잡음
 _HEALTH_TOPIC = re.compile(
     r"건강|아프|아파|아픈|아팠|통증|증상|질병|질환|병원|수의|진료|진단|치료|수술|입원|약|영양제"
     r"|먹|마셔|마시|사료|간식|음식|식욕|식사|음수|구토|토해|토하|토를|설사"
@@ -160,18 +160,18 @@ def is_health_topic(text: str) -> bool:
     return _HEALTH_TOPIC.search(text) is not None
 
 
-# 이동 먼저 고른 섞인 메시지(2026-11-17) : 이어 주는 이동 말 뒤에 다른 일이 이어지는지
+# 이동 먼저 고른 섞인 메시지 : 이어 주는 이동 말 뒤에 다른 일이 이어지는지
 _CHAIN_AFTER_MOVE = re.compile(r"(열어서|열고|가서|가고|들어가서|이동해서|이동하고|띄워서)(.*)")
 _CHAIN_REST = re.compile(r"[\w가-힣]")
 
 
 def chains_after_move(text: str) -> bool:
-    # "가계부 열어서 지출 알려 줘"는 참, "가계부 열어 줘"·"가계부 열어서"는 거짓
+    # "가계부 열어서 지출 알려 줘"는 참, "가계부 열어 줘"와 "가계부 열어서"는 거짓
     match = _CHAIN_AFTER_MOVE.search(text)
     return match is not None and _CHAIN_REST.search(match.group(2)) is not None
 
 
-# 한 메시지 여러 명령 ② : 쓰기 요청을 이어 말하는 말("기록하고 일정도 잡아줘")
+# 쓰기 요청을 이어 말하는 말("기록하고 일정도 잡아줘")
 _CHAIN_MORE = re.compile(r"하고|그리고|이랑|[가-힣]랑\s|및|또\s|[가-힣]고\s|[가-힣]도\s|,")
 
 
@@ -180,7 +180,7 @@ def chains_more(text: str) -> bool:
     return _CHAIN_MORE.search(text) is not None
 
 
-# 추가 요청(2026-11-09) : "<질문>" 같은 자리 표시·기호뿐인 글은 도구 고르기 없이 unclear 안내
+# "<질문>" 같은 자리 표시/기호뿐인 글은 도구 고르기 없이 unclear 안내
 _PLACEHOLDER = re.compile(r"<[^<>]*>|[\W_]*")
 
 
@@ -198,7 +198,7 @@ def find_route(scr_id: str, param: str | None) -> RouteRow | None:
 
 GUIDE_DIR = DATA_DIR / "guide"
 GUIDE_TOP_K = 3
-# docs/design/service-guide-search.md 2절 : task 검색어 1.0, 화면 검색어 0.3
+# task 검색어 1.0, 화면 검색어 0.3
 TASK_TERM_WEIGHT = 1.0
 SCREEN_TERM_WEIGHT = 0.3
 ENTRY_LABELS = {"pc": "PC", "mobile": "모바일", "other": "그 밖"}
@@ -207,9 +207,10 @@ ENTRY_LABELS = {"pc": "PC", "mobile": "모바일", "other": "그 밖"}
 @dataclass(frozen=True)
 class GuideChunk:
     """[안내서 청크]
-    - task 하나 -> 답변 근거 글(text)과 M1 검색어
+    - task 하나의 답변 근거 글(text)과 M1 검색어
     - num은 안내서 화면 번호(스냅샷 매핑표 번호와 같음), 공통 task는 None
-    - 매핑표와는 scr_id·param으로 이음 : 관리자가 행을 바꿔도 번호와 무관"""
+    - 매핑표와는 scr_id/param으로 이음 (관리자가 행을 바꿔도 번호와 무관)
+    """
 
     id: str
     num: int | None
@@ -260,8 +261,8 @@ def guide_chunks() -> tuple[GuideChunk, ...]:
 
 @lru_cache(maxsize=2)
 def _guide_chunks(table: tuple[RouteRow, ...]) -> tuple[GuideChunk, ...]:
-    # FN-AIM-002-02 : 사용법 안내서(data/guide/*.yaml). 순서 = 공통 task, 화면 num 순
-    # 화면 검색어 = 같은 화면(scr_id·param) 행들의 지시어
+    # FN-AIM-002-02 : 사용법 안내서(data/guide/*.yaml), 순서는 공통 task, 화면 num 순
+    # 화면 검색어 = 같은 화면(scr_id/param) 행들의 지시어
     keywords: dict[tuple[str, str | None], tuple[str, ...]] = {}
     for row in table:
         key = (row.scr_id, row.param)
@@ -293,7 +294,7 @@ def _guide_index() -> dict[str, tuple[tuple[int, float], ...]]:
 
 @lru_cache(maxsize=2)
 def _guide_index_of(chunks: tuple[GuideChunk, ...]) -> dict[str, tuple[tuple[int, float], ...]]:
-    # 검색어 -> (청크 순번, 가중치). 2글자 미만 검색어 제외
+    # 검색어별 (청크 순번, 가중치), 2글자 미만 검색어 제외
     index: dict[str, list[tuple[int, float]]] = {}
     for pos, chunk in enumerate(chunks):
         for terms, weight in (
@@ -307,7 +308,7 @@ def _guide_index_of(chunks: tuple[GuideChunk, ...]) -> dict[str, tuple[tuple[int
 
 
 def search_guide(text: str) -> list[str]:
-    # FN-AIM-002-02 : M1 키워드 색인. 입력에 든 검색어마다 글자 수 × 가중치, 상위 3개
+    # FN-AIM-002-02 : M1 키워드 색인, 입력에 든 검색어마다 글자 수 × 가중치 상위 3개
     # 같은 점수면 안내서 앞쪽 청크. 점수 0이면 빈 목록(2단계 LLM 목차 선택으로)
     key = _guide_key(text)
     scores: dict[int, float] = {}
@@ -322,7 +323,7 @@ def search_guide(text: str) -> list[str]:
 
 def merge_guide(picked_id: str | None, text: str) -> list[str]:
     # FN-AIM-002-02 : LLM이 목차에서 고른 청크를 앞에, M1 결과를 중복 없이 뒤에(최대 3개)
-    # M1이 엉뚱한 청크를 잡아도 목차 선택을 버리지 않는다. 없는 번호는 버린다
+    # M1이 엉뚱한 청크를 잡아도 목차 선택은 유지, 없는 번호는 버림
     picked = find_guide(picked_id)
     ids = [picked.id] if picked else []
     ids += [chunk_id for chunk_id in search_guide(text) if chunk_id not in ids]
@@ -332,7 +333,7 @@ def merge_guide(picked_id: str | None, text: str) -> list[str]:
 # 서버 서머타임 없음 : 고정 오프셋 사용 (Windows에는 tzdata 없음)
 KST = timezone(timedelta(hours=9))
 WEEKDAYS = "월화수목금토일"
-# 공통코드(백엔드 db/20261029_insert_base_data_v0.10.sql)
+# 공통코드
 SCHEDULE_HOSPITAL = "HLTC0057"  # HLTG19 병원
 SCHEDULE_ETC = "HLTC0060"  # HLTG19 기타
 CHECKUP_ETC = "HLTC0005"  # HLTG01 기타 진료
@@ -352,7 +353,7 @@ def today_kst() -> date:
 
 @dataclass
 class RegisterFields:
-    # 규칙·AI가 문장에서 뽑은 칸. None이면 뽑지 못함
+    # 규칙/AI가 문장에서 뽑은 칸. None이면 뽑지 못함
     schdl_knd_cd: str | None = None
     schdl_ymd: date | None = None
     schdl_tm: str | None = None
@@ -366,7 +367,7 @@ class RegisterFields:
     last_cmptn_ymd: date | None = None
 
     def values(self) -> dict:
-        # 뽑은 칸만
+        # 뽑은 칸만 대상
         return {f.name: getattr(self, f.name) for f in fields(self) if getattr(self, f.name)}
 
 
@@ -429,7 +430,7 @@ def _next_month_day(today: date, day: int) -> date | None:
     return _ymd(month_of.year, month_of.month, day)
 
 
-# 지금 시각을 뜻하는 말 : 날짜는 오늘, 시각을 말하지 않았으면 지금 (2026-11-13)
+# 지금 시각을 뜻하는 말 : 날짜는 오늘, 시각을 말하지 않았으면 지금
 _NOW_WORDS = r"방금|지금|아까|금방"
 
 _RELATIVE_DAYS = {"오늘": 0, "내일": 1, "모레": 2, "글피": 3, "어제": -1, "그제": -2, "그저께": -2}
@@ -446,7 +447,7 @@ _DATE_RULES = (
         r"오늘|내일|모레|글피|어제|그저께|그제",
         lambda m, t: t + timedelta(days=_RELATIVE_DAYS[m[0]]),
     ),
-    # '방금·지금·아까·금방' : 오늘 (시각은 mentions_now로 지금, 2026-11-13 추가 요청)
+    # '방금/지금/아까/금방' : 오늘 (시각은 mentions_now로 지금)
     (_NOW_WORDS, lambda m, t: t),
     (r"([월화수목금토일])요일", lambda m, t: _bare_weekday(t, m[1])),
     (
@@ -474,7 +475,7 @@ _CLOCK = re.compile(r"(오전|오후|아침|저녁|밤|낮|새벽)?\s*(\d{1,2})\
 _HH_MM = re.compile(r"(?<![\d:])([01]?\d|2[0-3]):([0-5]\d)(?![\d:])")
 
 
-# 돌려받은 확인 카드에 대한 짧은 답 (2026-11-13 채팅으로 확인) : 띄어쓰기·끝 문장부호를 뗀 문장 전체
+# 돌려받은 확인 카드에 대한 짧은 답 : 띄어쓰기/끝 문장부호를 뗀 문장 전체
 ACTION_CONFIRM = "confirm"
 ACTION_CANCEL = "cancel"
 _YES = r"(응|어|네|넵|예|ㅇㅇ|ㅇㅋ|오케이|좋아요?|그래요?|맞아요?|확인)"
@@ -482,15 +483,15 @@ _DO = (
     r"(등록|수정|변경|저장|추가|기록|체크|완료|진행|그대로)"
     r"(해|해줘|해주세요|해줄래|해요|하자|해주라|ㄱ)?"
 )
-# 삭제 카드의 확인 말 (2026-11-25) : 삭제 카드가 없으면 service.py가 확인 말로 보지 않음
+# 삭제 카드의 확인 말 : 삭제 카드가 없으면 service.py가 확인 말로 보지 않음
 _DEL = (
     r"(삭제(해|해줘|해주세요|해줄래|해요|하자|ㄱ)?|지워(줘|주세요|줄래|요)?"
     r"|없애(줘|주세요|줄래)?)"
 )
 _CONFIRM = re.compile(rf"^(?:{_YES}(?:{_DO}|{_DEL})?|{_DO}|{_DEL})$")
-# 도구별 동사(tool_prompts.yaml verb)의 확인 말 (2026-11-27) : 그 동사의 카드가 있을 때만
-# service.py가 확인 말로 본다("진행"은 _DO에 있음)
-# 해제·변경·삭제 : 새 도구 싣기 ③(공동양육 해제·알림 설정·지출 조건 삭제, 2026-11-27)
+# 도구별 동사(tool_prompts.yaml verb)의 확인 말 : 그 동사의 카드가 있을 때만 인정
+# service.py가 확인 말로 봄("진행"은 _DO에 있음)
+# 해제/변경/삭제 : 공동양육 해제, 알림 설정, 지출 조건 삭제
 CARD_VERBS = ("지정", "구매", "수락", "거절", "종료", "저장", "해제", "변경", "삭제")
 _CARD_VERB_SAID = re.compile(
     rf"^{_YES}?(?P<verb>{'|'.join(CARD_VERBS)})(해|해줘|해주세요|해줄래|해요|하자|해주라|ㄱ)?$"
@@ -509,18 +510,19 @@ def _compact_reply(text: str) -> str:
     return re.sub(r"[\s.!~?ㅎㅋ^]+", "", text)
 
 
-# 바로 실행 막기 (2026-11-30 자율성 ②) : 바로 실행 여부는 도구 고르기 LLM이 쓰기 도구 인자
-# run_now로 정하고(tools.Said), 서버는 제안·허락 물음("잡아 둘까?"·"기록해도 돼?")만 막는다
-# "해 줄래?"·"해 둘래?"·"해 줄 수 있어?" 같은 부탁은 막지 않음
+# 바로 실행 막기 : 바로 실행 여부는 도구 고르기 LLM이 쓰기 도구 인자
+# run_now로 정하고(tools.Said), 서버는 제안/허락 물음("잡아 둘까?", "기록해도 돼?")만 막음
+# "해 줄래?", "해 둘래?", "해 줄 수 있어?" 같은 부탁은 막지 않음
 _ASKS_WHETHER_END = re.compile(r"(까|까요)$")
 _ASKS_WHETHER_MARKED = re.compile(r"(돼|돼요|되나|되나요|되죠|나요|해야해|해야돼|해야되)$")
 _ASKS_FAVOR = re.compile(r"(줄|주실|해줄|해주실)수(있|있어|있나|있나요|있어요|있을까|있을까요)$")
 
 
 def asks_whether(text: str) -> bool:
-    """제안·허락을 묻는 말 : LLM이 run_now를 줘도 바로 실행하지 않음
-    - "내일 병원 일정 잡아 둘까?"·"체중 기록해도 돼?"·"등록해야 해?" : 참
-    - "기록해 줘"·"해 둘래?"·"등록해 줄 수 있어?" : 거짓"""
+    """제안/허락을 묻는 말 : LLM이 run_now를 줘도 바로 실행하지 않음
+    - "내일 병원 일정 잡아 둘까?", "체중 기록해도 돼?", "등록해야 해?" : 참
+    - "기록해 줘", "해 둘래?", "등록해 줄 수 있어?" : 거짓
+    """
     compact = re.sub(r"[\s.!~ㅎㅋ^]+", "", text)
     marked = compact.endswith("?")
     compact = compact.rstrip("?")
@@ -532,17 +534,17 @@ def asks_whether(text: str) -> bool:
 
 
 def says_delete(text: str) -> bool:
-    """삭제 동사(삭제·지워·없애)가 든 말 : 삭제 카드는 이 말이어야 실행 (2026-11-25)"""
+    """삭제 동사(삭제, 지워, 없애)가 든 말 : 삭제 카드는 이 말이어야 실행"""
     return bool(_DELETE_WORD.search(_compact_reply(text)))
 
 
 def says_proceed(text: str) -> bool:
-    """'진행' 말 : 등록·삭제가 섞인 카드의 확인 말"""
+    """'진행' 말 : 등록/삭제가 섞인 카드의 확인 말"""
     return bool(_PROCEED_WORD.search(_compact_reply(text)))
 
 
 def says_card_verb(text: str) -> str | None:
-    """도구별 동사 확인 말("수락해 줘"·"응 구매해")이면 그 동사, 아니면 None"""
+    """도구별 동사 확인 말("수락해 줘", "응 구매해")이면 그 동사, 아니면 None"""
     match = _CARD_VERB_SAID.match(_compact_reply(text))
     return match.group("verb") if match else None
 
@@ -558,7 +560,7 @@ def action_reply_kind(text: str) -> str | None:
 
 
 def mentions_now(text: str) -> bool:
-    """문장에 '방금·지금·아까·금방'이 있는지 : 날짜·시각을 비우면 오늘·지금으로 채운다"""
+    """문장에 '방금/지금/아까/금방'이 있는지 : 날짜/시각을 비우면 오늘/지금으로 채움"""
     return re.search(_NOW_WORDS, text) is not None
 
 
@@ -567,13 +569,14 @@ def now_kst() -> datetime:
 
 
 def mentions_date(text: str) -> bool:
-    """문장에 날짜 말("어제"·"10월 3일"·"다음 주 화요일" 등)이 있는지 (_DATE_RULES와 같은 규칙)"""
+    """문장에 날짜 말("어제", "10월 3일", "다음 주 화요일" 등)이 있는지 (_DATE_RULES와 같은 규칙)"""
     return any(re.search(pattern, text) for pattern, _ in _DATE_RULES)
 
 
 def said_dates(text: str, today: date) -> list[date]:
-    """문장의 날짜 말을 날짜로 (_DATE_RULES 순서, 맞은 자리는 가림). 같은 날은 한 번, 나온 순서대로
-    - 쓰기 카드에서 LLM이 비운 날짜를 채울 때 씀(2026-11-23, '오늘 음수량 50ml'에 날짜 빔)"""
+    """문장의 날짜 말을 날짜로 (_DATE_RULES 순서, 맞은 자리는 가림), 같은 날은 한 번, 나온 순서대로
+    - 쓰기 카드에서 LLM이 비운 날짜를 채울 때 씀
+    """
     masked = text
     found: list[tuple[int, date]] = []
     for pattern, convert in _DATE_RULES:
@@ -595,7 +598,7 @@ _NOT_HOSPITAL_PREFIX = re.compile(
     r"\d|요일|^(내일|오늘|모레|어제|다음|이번|지난|일정|예약|가까운|근처|단골|그|우리|동네|동물|주)$"
 )
 _PARTICLE_END = re.compile(r"(에서|에게|한테|으로|에|의|로|은|는|이|가|을|를|도)$")
-# 등록·수정 동사부터 절 끝까지는 항목명 제외
+# 등록/수정 동사부터 절 끝까지는 항목명 제외
 _VERB_TAIL = re.compile(
     r"\s*(잡아|등록해|넣어|추가해|예약해|만들어|바꿔|변경해|수정해)\s*(줘|주세요|주|줄래|줄|요)?.*$"
 )
@@ -606,7 +609,7 @@ def _mask(text: str, start: int, end: int) -> str:
 
 
 def _hour(period: str | None, hour: int) -> int | None:
-    # 오전·오후가 없으면 1~7시는 오후 처리 : 반려동물 일정은 대개 낮 시간
+    # 오전/오후가 없으면 1~7시는 오후로 봄 : 반려동물 일정은 대개 낮 시간
     if hour > 24:
         return None
     if period in ("오후", "저녁", "밤") and hour < 12:
@@ -669,7 +672,7 @@ def _parse_time(result: RegisterFields, masked: str) -> str:
 
 
 def parse_register(text: str, today: date, pet_names: list[str]) -> RegisterFields:
-    # FN-AIM-012-02 : 일정 종류 키워드·날짜·시간·주기의 규칙 추출, 반려동물은 서비스가 결정
+    # FN-AIM-012-02 : 일정 종류 키워드, 날짜, 시간, 주기의 규칙 추출, 반려동물은 서비스가 결정
     result = RegisterFields()
     masked, cycle_span = _parse_cycle(result, text)
     masked = _parse_dates(result, masked, today)
@@ -703,8 +706,8 @@ def _hospital_name(text: str, pet_names: list[str]) -> str | None:
 
 
 def care_item_name(masked: str, anchor: int, pet_names: list[str]) -> str | None:
-    # 날짜·시간·주기를 가린 문장에서 anchor가 든 절의 반려동물 이름·동사를 뺀 나머지
-    # ("뭉치 2주마다 발톱 깎기 넣어줘, 지난주 토요일에 했어" → 발톱 깎기)
+    # 날짜/시간/주기를 가린 문장에서 anchor가 든 절의 반려동물 이름과 동사를 뺀 나머지
+    # 예: "뭉치 2주마다 발톱 깎기 넣어줘, 지난주 토요일에 했어"에서 발톱 깎기
     start = 0
     clause = masked
     for part in re.split(r"[,.!?\n]", masked):
@@ -722,7 +725,7 @@ def care_item_name(masked: str, anchor: int, pet_names: list[str]) -> str | None
 
 
 def valid_ymd(value) -> date | None:
-    # FN-AIM-012-03 : AI가 준 날짜의 서버 재검증 (형식·실재 날짜)
+    # FN-AIM-012-03 : AI가 준 날짜의 서버 재검증 (형식, 실재 날짜)
     try:
         return date.fromisoformat(str(value))
     except (TypeError, ValueError):
@@ -735,7 +738,7 @@ def valid_hm(value) -> str | None:
 
 
 def next_due(zone: str | None, cycle: str | None, days: int | None, last: date) -> date | None:
-    # FN-AIM-012-07 : 마지막으로 한 날 + 주기. 매일(일상관리)은 다음 날
+    # FN-AIM-012-07 : 마지막으로 한 날 + 주기, 매일(일상관리)은 다음 날
     if zone == ZONE_DAILY:
         return last + timedelta(days=1)
     if cycle in CYCLE_DAYS:
@@ -750,7 +753,7 @@ def next_due(zone: str | None, cycle: str | None, days: int | None, last: date) 
 
 
 def clean_ai_fields(raw: dict) -> RegisterFields:
-    # FN-AIM-012-03 : AI 출력 재검증 (코드는 허용값, 날짜·시간은 형식과 실재 날짜)
+    # FN-AIM-012-03 : AI 출력 재검증 (코드는 허용값, 날짜/시간은 형식과 실재 날짜)
     # 글자 수는 컬럼 길이로 재조정, 틀린 칸은 비움
     def text(name: str, limit: int) -> str | None:
         value = raw.get(name)
@@ -776,18 +779,18 @@ def clean_ai_fields(raw: dict) -> RegisterFields:
     )
 
 
-# READ 도구 결과 (docs/design/tool-calling.md 5절 개인 데이터 범위 : 날짜·이름·수치만)
-# 6000자 : 미측정 기준(2026-11-06 LJS 결정)
+# READ 도구 결과 : 날짜, 이름, 수치만 포함
+# 6000자 : 미측정 기준
 READ_RESULT_MAX_CHARS = 6000
 READ_TRUNCATED = "\n(결과가 길어 앞부분만 보냄)"
 # Java 공개 API 실패 : 답변 오류 대신 LLM이 화면 확인 안내
 READ_FAILED = "기록을 불러오지 못함. 앱의 해당 화면에서 확인하라고 안내한다."
-# 파일 응답 READ(관찰 사진, 2026-12-01) : tool_result의 image 블록 뒤 글
+# 파일 응답 READ(관찰 사진) : tool_result의 image 블록 뒤 글
 READ_IMAGE_NOTE = (
     "{label} {count}장(위 이미지). 크기는 사진으로 재지 않고 기록 값을 쓴다. "
     "사진으로는 색·모양·경계·표면만 말하고 진단하지 않는다."
 )
-# 에이전트 자율성 ① (2026-11-30) : 필수 칸이 비어 Java를 부르지 않은 READ -> 번호를 읽고 다시 고르게
+# 필수 칸이 비어 Java를 부르지 않은 READ : 번호를 읽고 다시 고르게
 READ_MISSING_ARGS = (
     "필수 칸 {fields}이 비어 불러오지 않음. 번호 칸은 이 턴에 받은 읽기 결과의 번호만 쓴다. "
     "그 번호가 나오는 목록 도구를 먼저 불러 번호를 확인한 뒤 다시 부르고, "
@@ -799,30 +802,30 @@ TARGET_RETRY = (
     "다시 고른다. 읽었는데도 없으면: "
 )
 # 결과를 받은 뒤 읽기 도구가 아닌 도구를 고름 : 실행하지 않고 받은 결과로 답하게
-# 2026-11-30 검증 실측 : READ+삭제 말에 답 글 "삭제 확인 카드를 띄울게요"(8회 중 2회)
+# 실측 : READ+삭제 말에 답 글 "삭제 확인 카드를 띄울게요"(8회 중 2회)
 # 회원은 "카드"를 모름
 READ_NO_CARD_WORD = "회원에게 쓰는 글에 '카드'·'확인 카드'라는 말을 쓰지 않는다."
 READ_NOT_RUN = "이 도구는 실행하지 않음. 앞서 받은 결과만으로 답한다. " + READ_NO_CARD_WORD
-# 첫 응답에 읽기 도구와 같이 고른 카드·이동 (2026-11-26 동시 도구) : 결과를 본 뒤 다시 고르게
+# 첫 응답에 읽기 도구와 같이 고른 카드/이동 : 결과를 본 뒤 다시 고르게
 READ_LATER = (
     "이 도구는 아직 실행하지 않음. 읽은 결과를 본 뒤 필요하면 다시 고른다. " + READ_NO_CARD_WORD
 )
-# 한 턴 도구 상한에 걸림 : 더 부르지 않고 지금까지 받은 결과로 답하게 (에이전트 루프)
+# 한 턴 도구 상한에 걸림 : 더 부르지 않고 지금까지 받은 결과로 답하게
 TOOL_LIMIT_REACHED = (
     "이 턴에는 도구를 더 부를 수 없어 실행하지 않음. 지금까지 받은 결과만으로 답하고, "
     "못 확인한 것은 앱 화면에서 보라고 안내한다."
 )
 
 
-# 에이전트 ③ (docs/design/agent.md 2·5·6절, 2026-11-26)
-# 카드 뒤 이어 가기(done.pending)는 도구 고르기 LLM이 쓰기 도구 인자 then_more로 정함 (자율성 ②)
-# 쓰기 동사 : 원래 문장에 쓰기가 몇 개 있는지(이어 가기에서 말하지 않은 쓰기·중복 쓰기 막기)
+# 에이전트 루프 이어 가기
+# 카드 뒤 이어 가기(done.pending)는 도구 고르기 LLM이 쓰기 도구 인자 then_more로 정함
+# 쓰기 동사 : 원래 문장에 쓰기가 몇 개 있는지(이어 가기에서 말하지 않은 쓰기/중복 쓰기 막기)
 _WRITE_VERB = re.compile(
     r"기록|등록|추가|넣|만들|수정|바꾸|바꿔|변경|고쳐|삭제|지워|지우|체크|저장|잡아|잡고"
 )
 
 
-# 쓰기 요청 말(2026-12-01 추가-2, 방 2062) : 쓰기 동사 + 부탁 끝말. "체중 기록 알려줘"는 아님
+# 쓰기 요청 말 : 쓰기 동사 + 부탁 끝말, "체중 기록 알려줘"는 아님
 _ASKS_WRITE = re.compile(
     r"(?:(?:기록|등록|추가|저장|수정|변경|삭제)해|넣어|바꿔|고쳐|지워|잡아|만들어)"
     r"(?:줘|줄래|주세요|주라|줄수있|주실래|주시겠)"
@@ -871,23 +874,23 @@ AGENT_RUN_SHOWN = (
     "질문의 남은 일(조회·비교 등)은 실행 결과를 받은 뒤 이어서 하므로 지금 답하지 않는다. "
     "확인을 묻지 말고 카드 내용을 짧게 보여 준 뒤 '등록하고 이어서 알려 드릴게요.'로 끝낸다. "
     "카드에서 확인하라거나 확인 말을 해 달라고 하지 않는다. "
-    # 2026-11-30 추가-3 : 회원은 "카드"를 모름. 2026-12-01 남은 메모 2 ③ : 확인해 달라는 말도 뺌
+    # 회원은 "카드"를 모름, 확인해 달라는 말도 뺌
     "회원에게 '카드'·'확인 카드'라는 말과 '아래 내용을 확인해 달라'는 말을 쓰지 않는다."
 )
-# 같은 쓰기 반복 막기 (6절 7번) : 이미 실행한 카드와 같은 도구·같은 값
+# 같은 쓰기 반복 막기 : 이미 실행한 카드와 같은 도구, 같은 값
 AGENT_ALREADY_DONE = (
     "이 일은 이 턴에서 이미 실행했으므로 카드를 다시 만들지 않음. "
     "다시 저장하지 말고 지금까지의 결과로 답한다."
 )
-# 이어 갈 일이 없음(취소만·고칠 수 없는 실패만) : LLM 없이 저장하는 짧은 글
+# 이어 갈 일이 없음(취소만/고칠 수 없는 실패만) : LLM 없이 저장하는 짧은 글
 AGENT_STOPPED = "남은 일은 이어서 하지 않았어요."
-# 이어 갈 일 없음 글을 LLM이 쓸 때 진행 기록 끝에 붙임 (2026-11-28). 실패하면 AGENT_STOPPED
+# 이어 갈 일 없음 글을 LLM이 쓸 때 진행 기록 끝에 붙임, 실패하면 AGENT_STOPPED
 AGENT_STOPPED_NOTE = (
     "남은 일은 이어서 하지 않는다. 도구를 고르지 않는다. "
     "진행 기록의 취소·실패 결과만 한두 문장으로 짧게 알리고, 다시 하려면 말해 달라고 안내한다."
 )
 
-# 2026-11-27 frontend-dc ② : 바로 실행된 턴의 답에 확인 말 안내("'등록해 줘'라고 말해")가 남음
+# 바로 실행된 턴의 답에 확인 말 안내("'등록해 줘'라고 말해")가 남음
 _ASKS_CONFIRM = re.compile(r"'(등록|수정|삭제|진행|지정|구매|수락|거절|종료|저장)해\s*줘'\s*라고")
 
 
@@ -896,7 +899,7 @@ def asks_confirm(text: str) -> bool:
     return _ASKS_CONFIRM.search(text) is not None
 
 
-# 2026-11-27 frontend-dc ③ : 이력에 같은 결과 글(✔)이 있는 쓰기는 바로 실행하지 않고 확인 카드로
+# 이력에 같은 결과 글(체크 표시)이 있는 쓰기는 바로 실행하지 않고 확인 카드로 전환
 WRITE_REPEAT_NOTICE = (
     "방금 같은 기록을 저장했어요. 한 번 더 저장하려면 '등록해 줘'라고 말해 주세요."
 )
@@ -923,7 +926,7 @@ def _with_weekday(text: str) -> str:
 
 
 def _with_weekdays(value: object) -> object:
-    # 날짜에 요일을 붙임. 내용(…Cn) 칸(알레르기·메모 등)도 그대로 넘김(2026-11-25 결정)
+    # 날짜에 요일을 붙임, 내용(…Cn) 칸(알레르기, 메모 등)도 그대로 넘김
     if isinstance(value, dict):
         return {k: _with_weekdays(v) for k, v in value.items()}
     if isinstance(value, list):
@@ -940,7 +943,7 @@ def read_result_text(data: object, max_chars: int = READ_RESULT_MAX_CHARS) -> st
     return text[:max_chars] + READ_TRUNCATED
 
 
-# 반려동물 수정 카드의 목록 칸(알레르기·질환·특징) 합치기 (2026-11-25)
+# 반려동물 수정 카드의 목록 칸(알레르기/질환/특징) 합치기
 # Java PATCH는 칸 전체를 바꾸므로, 말한 항목을 지금 값에 더하거나 빼서 카드에 싣는다
 LIST_ADD = "add"
 LIST_REMOVE = "remove"
@@ -951,7 +954,7 @@ _LIST_REPLACE_WORDS = re.compile(r"바꿔|바꾸|변경|고쳐|수정|만\s*(남
 
 
 def list_edit_mode(text: str) -> str:
-    """빼는 말 > 더하는 말 > 바꾸는 말. 아무것도 없으면 더하기(지금 값을 잃지 않음)"""
+    """빼는 말 > 더하는 말 > 바꾸는 말, 아무것도 없으면 더하기(지금 값을 잃지 않음)"""
     if _LIST_REMOVE_WORDS.search(text):
         return LIST_REMOVE
     if _LIST_ADD_WORDS.search(text):

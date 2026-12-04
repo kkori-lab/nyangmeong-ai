@@ -1,7 +1,7 @@
-"""분석 카드 글을 LLM 글로 (2026-11-30 자율성 ② 추가-1)
-- receipt·checkup·expense·lesion 카드 : 머리 줄(요약)·사실 줄은 고정, 그 뒤는 LLM이 다시 씀
-- LLM 글이 비거나 값(숫자)·빈 칸 이름을 빠뜨리면 한 번 더 쓰게,
-  그래도 틀리거나 시간 초과면 머리 줄과 줄 항목만
+"""분석 카드 글을 LLM 글로
+- receipt/checkup/expense/lesion 카드 : 머리 줄(요약)/사실 줄은 고정, 그 뒤는 LLM이 다시 씀
+- LLM 글이 비거나 값(숫자)/빈 칸 이름을 빠뜨리면 한 번 더 쓰게,
+  그래도 틀리거나 시간 초과면 머리 줄과 줄 항목만 남김
 - 카드가 없으면 LLM을 부르지 않음"""
 
 import pytest
@@ -69,7 +69,7 @@ def test_영수증_카드_글은_머리_줄_뒤를_LLM_글로_저장한다(clien
     ],
 )
 def test_LLM_글이_비거나_값을_빠뜨리면_머리_줄과_줄_항목만이어야_한다(client, java, checker, reply):
-    # 2026-11-30 사람 "고정 문구는 없애자" : 다시 쓰기 1회 뒤에도 틀리면 사실 줄만
+    # 다시 쓰기 1회 뒤에도 틀리면 사실 줄만 남김
     agent = use_agent(client, FakeToolAgent(card_reply=reply, card_echo=False))
     room = room_of(client, java, pet_sn=CHOCO)
 

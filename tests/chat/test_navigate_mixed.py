@@ -10,8 +10,8 @@ from tests.chat.test_read_tools import ANSWER, FakeToolReader, use_reader
 from tests.chat.test_register import CHOCO
 from tests.chat.test_tools import room_of, row_of, use_agent
 
-# 이동 먼저 고른 섞인 메시지(2026-11-17) : 이동 뒤에 다른 일을 이어 말하면
-# 화면을 옮기지 않고 바로가기 답변, 함께 물은 기록·사용법은 결과 뒤 도구로
+# 이동 먼저 고른 섞인 메시지 : 이동 뒤에 다른 일을 이어 말하면
+# 화면을 옮기지 않고 바로가기 답변, 함께 물은 기록/사용법은 결과 뒤 도구 사용
 
 TOTALS = "/api/expenses/totals"
 

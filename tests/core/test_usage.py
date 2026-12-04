@@ -151,7 +151,7 @@ def test_record는_통지를_기다리지_않고_바로_돌아온다():
     assert usage._pending == set()
 
 
-# 2026-11-24 사람 결정 : 입력 = input + 캐시 읽기 + 캐시 쓰기, 출력 = output
+# 입력 = input + 캐시 읽기 + 캐시 쓰기, 출력 = output
 
 
 @pytest.mark.parametrize(
@@ -243,7 +243,7 @@ def test_기본_통지기는_아무것도_하지_않는다():
     assert NO_USAGE.record(CALL) is None
 
 
-# FN-ADM-112-02 : OpenAI 채팅(prompt·completion)·이미지(input·output) 토큰
+# FN-ADM-112-02 : OpenAI 토큰 (채팅 prompt/completion, 이미지 input/output)
 def test_OpenAI_채팅_토큰_이름도_읽는다():
     chat = SimpleNamespace(prompt_tokens=100, completion_tokens=20)
     image = SimpleNamespace(input_tokens=300, output_tokens=50)

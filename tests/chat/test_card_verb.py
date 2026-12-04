@@ -1,7 +1,7 @@
-"""카드 글 동사를 도구별로 (2026-11-27, 새 도구 싣기 ② SCR-AIM-004·011·012 공통)
-- tool_prompts.yaml verb(지정·구매·수락·거절·종료·진행), 없으면 지금처럼 HTTP 메서드로
-- 확인 안내·실행 글·취소 글·번호 못 찾음 글이 그 동사로
-- 도구별 동사 확인 말("수락해 줘")은 그 동사의 카드가 있을 때만"""
+"""카드 글 동사를 도구별로
+- tool_prompts.yaml verb(지정/구매/수락/거절/종료/진행), 없으면 지금처럼 HTTP 메서드 사용
+- 확인 안내/실행 글/취소 글/번호 못 찾음 글에 그 동사 사용
+- 도구별 동사 확인 말("수락해 줘")은 그 동사의 카드가 있을 때만 인정"""
 
 import pytest
 
@@ -21,9 +21,9 @@ VERBS = {
     "reject_caregiver_invitation": "거절",
     "end_observation_item": "종료",
     "cancel_caregiver_invitation": "진행",
-    # 영수증 저장 카드 (SCR-AIM-013 receipt-card, 2026-11-27)
+    # 영수증 저장 카드
     "draft_receipt_save": "저장",
-    # 새 도구 싣기 ③ (2026-11-27)
+    # 새 도구
     "unlink_caregiver": "해제",
     "delete_expenses_by_condition": "삭제",
     "draft_notification_settings": "변경",
@@ -163,7 +163,7 @@ def test_도구별_동사_확인_말을_알아듣는다(text, verb):
     ["대표 반려동물로 지정해 줘", "받은 초대 수락해 줘", "그 초대 거절해 줘", "혹 관찰 종료해 줘"],
 )
 def test_도구별_동사_명령도_서버가_막지_않아야_한다(text):
-    # 2026-11-30 자율성 ② : 명령인지는 LLM run_now, 서버는 제안·허락 물음만 막음
+    # 명령인지는 LLM run_now, 서버는 제안/허락 물음만 막음
     assert not rules.asks_whether(text)
 
 
@@ -195,7 +195,7 @@ def test_대표_지정_카드_취소_말은_지정하지_않았어요(client, ja
 
     done = done_of(send(client, room, "아니", REPRESENT))
 
-    # 2026-12-01 남은 메모 2 ① : 말 취소 글 뒤에 버튼 취소와 같은 '취소됨 —' 결과 줄
+    # 말 취소 글 뒤에 버튼 취소와 같은 '취소됨 —' 결과 줄
     first, *dropped = done["message"]["cnvrsCn"].split("\n")
     assert first == "지정하지 않았어요."
     assert dropped and all(line.startswith("취소됨 — ") for line in dropped)
